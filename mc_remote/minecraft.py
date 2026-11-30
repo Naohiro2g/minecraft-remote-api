@@ -152,7 +152,7 @@ __all__ = [
 
 # Wire protocol version this client speaks (sent in the hello handshake and
 # checked by the server). Distinct from the PyPI/distribution version.
-PROTOCOL = "23.2.1"
+PROTOCOL = "24.0.0"
 
 CatalogProjectionError = _projection.CatalogProjectionError
 CatalogProjectionWarning = _projection.CatalogProjectionWarning
@@ -212,7 +212,7 @@ from .connection_options import ConnectionOptions, LivenessOptions, ReconnectOpt
 class Minecraft(RecoveryMixin):
     """Client for a running Minecraft server speaking protocol 23.x.
 
-    protocol 23.2.1 surface: ``hello`` handshake (carrying an optional
+    protocol 24.0.0 surface: ``hello`` handshake (carrying an optional
     ``auth`` token, §6.1) plus ``setBlock`` / ``getBlock`` / ``setBlocks`` over
     structured block values, ``postToChat`` (wire ``chat.post``), paired-player
     position and pose helpers (``getPos`` / ``setPos`` / ``getPose`` /

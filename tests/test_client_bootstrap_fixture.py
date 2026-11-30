@@ -12,6 +12,12 @@ ROOT = Path(__file__).parent / 'fixtures'
 SUITES = {name: json.loads((ROOT / f'client-bootstrap-{name}-v23.2.1.json').read_text()) for name in ('framing','hello','pairing','blocks','errors','close')}
 
 
+@pytest.fixture(autouse=True)
+def _pin_v23_2_1_fixture_protocol(monkeypatch):
+    import mc_remote.minecraft as minecraft
+    monkeypatch.setattr(minecraft, "PROTOCOL", "23.2.1")
+
+
 class WireSocket:
     def __init__(self):
         self.sent = []

@@ -27,7 +27,9 @@ def test_client_pairing_expiry_is_local_not_a_synthetic_rpc_error(monkeypatch):
 
 
 @pytest.mark.parametrize('case_id', ['F1-HE-04', 'F1-HE-05'])
-def test_direct_hello_mismatch_closes_before_another_request(case_id):
+def test_direct_hello_mismatch_closes_before_another_request(case_id, monkeypatch):
+    import mc_remote.minecraft as minecraft
+    monkeypatch.setattr(minecraft, "PROTOCOL", "23.2.1")
     case = next(c for c in SUITES['hello']['cases'] if c['id'] == case_id)
     conn = ScriptedConnection(case)
     mc = Minecraft(conn)

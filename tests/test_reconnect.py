@@ -1,8 +1,9 @@
 import pytest
 from bootstrap_peer import Harness, eventually
+from mc_remote.minecraft import PROTOCOL
 
 HELLO = {'jsonrpc':'2.0','id':1,'result':{
-    'protocol':'23.2.1','mc_version':'1.21.11','supported_mc_versions':['1.21.11'],
+    'protocol':PROTOCOL,'mc_version':'1.21.11','supported_mc_versions':['1.21.11'],
     'catalogHash':None,'world_constants':{},'session':'fixture-session','server':'fixture-server',
     'dimension':'minecraft:overworld','origin':[0,0,0]}}
 
