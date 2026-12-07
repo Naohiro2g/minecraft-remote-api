@@ -242,9 +242,16 @@ jobs:
           name: verified-release-assets
           path: release-assets
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "0.11.7"
+          version: "0.13.12"
+
+      - name: Attest distributions (PEP 740)
+        uses: astral-sh/attest-action@39b6ce43875c196a579e31635b11aa2a2036384a # v0.0.7
+        with:
+          paths: |
+            release-assets/*.whl
+            release-assets/*.tar.gz
 
       - name: Publish to TestPyPI (Trusted Publishing)
         run: |
@@ -252,7 +259,7 @@ jobs:
           uv publish --trusted-publishing always \
             --publish-url https://test.pypi.org/legacy/ \
             --check-url https://test.pypi.org/simple/ \
-            release-assets/*.whl release-assets/*.tar.gz
+            release-assets/*.whl release-assets/*.tar.gz release-assets/*.publish.attestation
 
   # matureはb9から。公開承認後にPYPI_PUBLISH_ENABLED=trueで有効化する。
   # 未設定／falseならrelease／dispatchの両方で公開しない。
@@ -276,9 +283,16 @@ jobs:
           name: verified-release-assets
           path: release-assets
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          version: "0.11.7"
+          version: "0.13.12"
+
+      - name: Attest distributions (PEP 740)
+        uses: astral-sh/attest-action@39b6ce43875c196a579e31635b11aa2a2036384a # v0.0.7
+        with:
+          paths: |
+            release-assets/*.whl
+            release-assets/*.tar.gz
 
       - name: Publish to PyPI.org (Trusted Publishing)
         run: |
@@ -286,7 +300,7 @@ jobs:
           uv publish --trusted-publishing always \
             --publish-url https://upload.pypi.org/legacy/ \
             --check-url https://pypi.org/simple/ \
-            release-assets/*.whl release-assets/*.tar.gz
+            release-assets/*.whl release-assets/*.tar.gz release-assets/*.publish.attestation
 
       - name: Verify the PyPI.org files match the Release assets
         env:
