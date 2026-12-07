@@ -57,6 +57,7 @@ tagが指すcommitに、PyPI.org用jobを含む `release.yml` が必要。
 共通の`prepare-publication` jobがGitHub Releaseからwheel／sdist／manifestを取得し、tagのsource commit・version・SHA-256を照合する。
 両indexのpublish jobは、この検証済みartifactを使う。
 既存Releaseの成果物を使い、publish jobでbuildは行わない。
+また、両publish jobでは `astral-sh/attest-action` により配布ファイル（`*.whl` / `*.tar.gz`）の PEP 740 publish attestation（`*.publish.attestation`）を生成し、`uv publish` で一緒にアップロードする（次の公開版以降、PyPI の `#security` タブに出所証明が表示される）。
 PyPIのjobが承認待ちになったら、human ownerが実行画面の **Review deployments → pypi → Approve and deploy** で承認する。
 
 ## 4. 既存Releaseを指定して公開する場合
@@ -84,7 +85,7 @@ workflowの修正が必要な場合は、次の公開版に取り込む扱いを
 
 ## 5. 公開結果を確認する
 
-Actionsの **Publish to PyPI.org** と **Verify the PyPI.org files match the Release assets** がsuccessであることを確認する。
+Actionsの **Attest distributions (PEP 740)**、**Publish to PyPI.org**、**Verify the PyPI.org files match the Release assets** がsuccessであることを確認し、公開後にPyPIページの **Security**（`#security`）タブで出所証明（Provenance）が表示されていることも確認する。
 後者はPyPI JSON APIでwheel／sdistのSHA-256とbytesをRelease assetへ照合し、yank状態も確認する。
 
 freshなuv projectで、公開した版を明示して取得する。以下は公開beta `2320.0.0b9` を検証する例です:
