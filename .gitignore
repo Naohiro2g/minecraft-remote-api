@@ -3,12 +3,17 @@ POCKET/
 # AI セッション用ローカル指示（公開しない / 正本は private knowledge リポのテンプレ）
 CLAUDE.md
 
-# b3 directory-local environment and catalog projection.
+# Directory-local environment and catalog projection.
 # The local adapter and generated projection are never tracked.
-/param_mc_remote.py
+param_mc_remote.py
 mc_constants.py
+mc_constants.pyi
 mc_constants.manifest.json
 .mc_constants.*
+
+# Keep the bundled 39-block common basic set tracked inside the package.
+!mc_remote/mc_constants.py
+!mc_remote/mc_constants.pyi
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

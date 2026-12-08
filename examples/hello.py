@@ -1,13 +1,18 @@
 import param_mc_remote as param
-from param_mc_remote import PLAYER_ORIGIN as PO
-from param_mc_remote import block
-from mc_remote.minecraft import Minecraft
 
-# Connect to Minecraft and set the build dimension/origin for this session
-mc = Minecraft.create(address=param.ADRS_MCR, port=param.PORT_MCR)
-mc.setDimension("overworld")
-mc.setBuildOrigin(PO.x, PO.y, PO.z)
+from mc_remote import Minecraft
+from mc_remote.mc_constants import block, world_info
 
-mc.postToChat("Hello, Minecraft Server!!")
-mc.setBlock(5, 68, 5, block.GOLD_BLOCK)
-mc.setBlocks(8, 63, 8, 8, 68, 8, block.SEA_LANTERN)
+
+def run_hello(mc: Minecraft, ground: int) -> None:
+    mc.postToChat("Hello, Minecraft Server!!")
+    mc.setBlock(5, ground + 6, 5, block.GOLD_BLOCK)
+    mc.setBlocks(8, ground + 1, 8, 8, ground + 6, 8, block.SEA_LANTERN)
+
+
+if __name__ == "__main__":
+    origin = param.BUILD_ORIGIN
+    with Minecraft.create(address=param.ADRS_MCR, port=param.PORT_MCR) as mc:
+        mc.setDimension("overworld")
+        mc.setBuildOrigin(origin.x, origin.y, origin.z)
+        run_hello(mc, world_info.Y_SEA)

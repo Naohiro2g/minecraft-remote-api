@@ -19,10 +19,9 @@ import weakref
 from collections.abc import Callable, Iterable, Mapping
 
 from .connection import McRemoteError
-from .b5_values import decode_event_batch
 from .dimension import decode_build_context, is_dimension_key, is_dimension_ref
 from .direction_value import DIRECTION_NORM_TOLERANCE
-
+from .event_value import decode_event_batch
 
 OBSERVER_SCHEMA = "mcremote.observer"
 OBSERVER_SCHEMA_VERSION = 1

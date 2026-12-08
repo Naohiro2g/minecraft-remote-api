@@ -18,21 +18,69 @@ import time
 
 from .connection import McRemoteError, McRpcError
 
-
 ARTIFACT_NAME = "mc_constants.py"
 STUB_NAME = "mc_constants.pyi"
 ARTIFACT_NAMES = (ARTIFACT_NAME, STUB_NAME)
 MANIFEST_NAME = "mc_constants.manifest.json"
 LOCK_NAME = ".mc_constants.lock"
-GENERATOR_VERSION = "2"
+GENERATOR_VERSION = "3"
 PROJECTION_SCHEMA_VERSION = 2
+PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
 IGNORE_RULES = (
-    "/param_mc_remote.py",
-    "/mc_constants.py",
-    "/mc_constants.pyi",
-    "/mc_constants.manifest.json",
-    "/.mc_constants.*",
+    "param_mc_remote.py",
+    "mc_constants.py",
+    "mc_constants.pyi",
+    "mc_constants.manifest.json",
+    ".mc_constants.*",
 )
+
+
+def _is_under_prefix(path, prefix):
+    if not prefix:
+        return False
+    try:
+        return os.path.commonpath([path, os.path.abspath(prefix)]) == os.path.abspath(prefix)
+    except ValueError:
+        return False
+
+
+def default_projection_dir():
+    """Return the default directory for project-local ``mc_constants.*``.
+
+    For direct ``.py`` execution outside Python installation/virtualenv
+    prefixes and outside this package, uses the entry script's directory.
+    Otherwise (Jupyter/IPython, REPL, ``-c``, test runners, packaged modules),
+    falls back to the current working directory.
+    """
+    main_mod = sys.modules.get("__main__")
+    main_file = getattr(main_mod, "__file__", None)
+    if isinstance(main_file, str) and main_file.endswith(".py") and os.path.isfile(main_file):
+        abs_file = os.path.abspath(main_file)
+        real_file = os.path.realpath(main_file)
+        pkg_real = os.path.realpath(PACKAGE_DIR)
+        prefixes = {
+            getattr(sys, "prefix", None),
+            getattr(sys, "base_prefix", None),
+            getattr(sys, "exec_prefix", None),
+            PACKAGE_DIR,
+            pkg_real,
+        }
+        for candidate in (abs_file, real_file):
+            parts = set(candidate.replace("\\", "/").split("/"))
+            if "site-packages" in parts or "dist-packages" in parts:
+                return os.getcwd()
+            if any(_is_under_prefix(candidate, p) for p in prefixes if p):
+                return os.getcwd()
+        return os.path.dirname(abs_file)
+    return os.getcwd()
+
+
+def _ensure_not_package_dir(target_dir):
+    if os.path.realpath(target_dir) == os.path.realpath(PACKAGE_DIR):
+        raise CatalogProjectionError(
+            "publish",
+            "refusing to overwrite the bundled common set inside the mc_remote package directory",
+        )
 
 
 class CatalogProjectionError(McRemoteError):
@@ -110,6 +158,7 @@ def ensure_projection_allowed(target_dir):
     can opt in explicitly with ``mcremote init``.
     """
     target_dir = os.path.abspath(target_dir)
+    _ensure_not_package_dir(target_dir)
     if not _is_git_managed(target_dir):
         return
     for name in (
@@ -124,17 +173,23 @@ def ensure_projection_allowed(target_dir):
         ignored = _run_git(
             target_dir, "check-ignore", "--no-index", "--quiet", "--", name
         )
-        if tracked.returncode == 0 or ignored.returncode != 0:
+        if tracked.returncode == 0:
             raise CatalogProjectionError(
                 "ignore",
-                f"{name} is not safely ignored; run `mcremote init` in "
-                "the project root, then retry",
+                f"{name} is tracked by Git; untrack it with "
+                f"`git rm --cached {name}` and run `uv run mcremote init`",
+            )
+        if ignored.returncode != 0:
+            raise CatalogProjectionError(
+                "ignore",
+                "Run `uv run mcremote init` to add the mc_constants.* files to .gitignore",
             )
 
 
 def init_project(target_dir=None):
     """Idempotently add local-environment and projection ignore rules."""
-    target_dir = os.path.abspath(target_dir or os.getcwd())
+    target_dir = os.path.abspath(target_dir or default_projection_dir())
+    _ensure_not_package_dir(target_dir)
     os.makedirs(target_dir, exist_ok=True)
     path = os.path.join(target_dir, ".gitignore")
     try:
@@ -276,7 +331,8 @@ def publish_projection(source, stub, catalog_hash, target_dir=None):
     Returns the absolute path of ``mc_constants.py``.  An unchanged, fully
     verified projection is not rewritten.
     """
-    target_dir = os.path.abspath(target_dir or os.getcwd())
+    target_dir = os.path.abspath(target_dir or default_projection_dir())
+    _ensure_not_package_dir(target_dir)
     try:
         os.makedirs(target_dir, exist_ok=True)
     except OSError as exc:
@@ -377,9 +433,7 @@ def format_warning(error):
         # already explained by the stage and the retry guidance.
         cause_summary = f" ({type(cause).__name__})"
     return (
-        f"Catalog completion was not updated (stage={error.stage}): "
-        f"{str(error)}{cause_summary}. "
-        "The Minecraft connection is ready and building can continue. "
-        "Any existing completion may be stale. "
-        "Fix the reported issue, then retry with mc.sync_constants(force=True)."
+        f"Catalog (mc_constants) update skipped: {str(error)}{cause_summary}. "
+        "The Minecraft connection is ready and building can continue, "
+        "but the results may be inaccurate."
     )

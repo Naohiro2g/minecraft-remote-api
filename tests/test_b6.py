@@ -13,13 +13,13 @@ import hashlib
 import json
 from pathlib import Path
 
-from mc_remote.b5_values import (
+from mc_remote.connection import McRemoteError, McRpcError
+from mc_remote.event_value import (
     ChatPostedEvent,
     EntityHandle,
     PickaxePokeEvent,
     ProjectileHitEvent,
 )
-from mc_remote.connection import McRemoteError, McRpcError
 from mc_remote.minecraft import Minecraft, PROTOCOL
 from mc_remote.sign_value import LineValue, SignValue, line_spec
 

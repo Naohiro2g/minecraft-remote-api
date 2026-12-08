@@ -41,3 +41,11 @@ build-backend = "uv_build"
 module-name = "mc_remote"
 # src/ を使わずリポ直下に mc_remote/ を置くフラット配置のため
 module-root = ""
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+extend-exclude = ["mc_remote/mc_constants.py", "mc_remote/mc_constants.pyi"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

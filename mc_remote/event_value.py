@@ -15,18 +15,7 @@ from typing import TypeAlias
 from .block_value import BlockValue, decode_block_value
 from .connection import McRemoteError
 from .dimension import require_dimension_key
-
-
-_HANDLE = re.compile(r"^mcr_eh_[A-Za-z0-9_-]+$")
-
-
-class EntityHandle(str):
-    """Opaque connection-epoch scoped entity handle."""
-
-    def __new__(cls, value):
-        if not isinstance(value, str) or _HANDLE.fullmatch(value) is None:
-            raise ValueError("entity handle has an invalid shape")
-        return super().__new__(cls, value)
+from .entity_value import EntityHandle
 
 
 class EventContextMismatchError(McRemoteError):
