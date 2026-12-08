@@ -44,25 +44,15 @@ from .dimension import (
 )
 from .direction_value import DirectionValue, decode_direction_value
 from .entity_value import (
+    EntityHandle,
     NearbyEntity,
     PoseValue,
     decode_entity_pose,
     decode_nearby_entities,
 )
-from .particle_value import BlockParticleData, DustData, ParticleSpec, particle_spec
-from .resource_id import resource_id
-from .sound_value import SoundOptions, sound_options
-from .sign_value import (
-    LineValue,
-    SignValue,
-    decode_sign_value,
-    line_spec,
-    sign_face,
-)
-from .b5_values import (
+from .event_value import (
     BlockTarget,
     ChatPostedEvent,
-    EntityHandle,
     EntityTarget,
     EventBatch,
     EventContextMismatchError,
@@ -73,6 +63,16 @@ from .b5_values import (
     ProjectileTarget,
     decode_event_batch,
 )
+from .particle_value import BlockParticleData, DustData, ParticleSpec, particle_spec
+from .resource_id import resource_id
+from .sign_value import (
+    LineValue,
+    SignValue,
+    decode_sign_value,
+    line_spec,
+    sign_face,
+)
+from .sound_value import SoundOptions, sound_options
 
 _StateT = TypeVar("_StateT")
 _TRACE_DELAY_UNSET = object()
@@ -1123,7 +1123,9 @@ class Minecraft(RecoveryMixin):
             return None
 
         try:
-            target_dir = os.path.abspath(target_dir or os.getcwd())
+            target_dir = os.path.abspath(
+                target_dir or _projection.default_projection_dir()
+            )
             # Policy is checked before cache/network work.  In a Git project a
             # missing ignore rule means no projection files are created at all.
             _projection.ensure_projection_allowed(target_dir)

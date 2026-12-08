@@ -7,12 +7,6 @@ import warnings
 from pathlib import Path
 
 from mc_remote.block_value import BlockValue
-from mc_remote.b5_values import (
-    ChatPostedEvent,
-    EntityHandle,
-    EventContextMismatchError,
-    ProjectileHitEvent,
-)
 from mc_remote.connection import (
     DEFAULT_REQUEST_TIMEOUT_SECONDS,
     DEFAULT_SEND_QUEUE_CAPACITY,
@@ -20,6 +14,12 @@ from mc_remote.connection import (
     ConnectionLostError,
     McRemoteError,
     RequestTimeoutError,
+)
+from mc_remote.event_value import (
+    ChatPostedEvent,
+    EntityHandle,
+    EventContextMismatchError,
+    ProjectileHitEvent,
 )
 from mc_remote.minecraft import (
     DEFAULT_TRACE_DELAY,

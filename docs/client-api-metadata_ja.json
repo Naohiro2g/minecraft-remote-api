@@ -449,7 +449,7 @@
       "notes": ["サーバーが正規化した値を受け取ります。Pythonは再roundしません。"]
     },
     {
-      "name": "EntityHandle", "source": "mc_remote/b5_values.py", "import": "mc_remote.minecraft",
+      "name": "EntityHandle", "source": "mc_remote/entity_value.py", "import": "mc_remote.minecraft",
       "purpose": "エンティティを操作するための不透明な文字列です。",
       "notes": ["spawnEntity()/getNearbyEntities()で得た値を使います。取得した接続でのみ有効で、再接続後は取り直します。"]
     },
@@ -492,43 +492,43 @@
       "notes": ["front/backはそれぞれ4行のLineValueのtupleです。"]
     },
     {
-      "name": "EventBatch", "source": "mc_remote/b5_values.py", "import": "mc_remote.minecraft",
+      "name": "EventBatch", "source": "mc_remote/event_value.py", "import": "mc_remote.minecraft",
       "purpose": "pollEvents()で取得したイベントと取得位置・欠落統計の変更不能なデータクラスです。",
       "notes": ["eventsを反復して各EventValueを読みます。loss_totals propertyはoverflow/capacity/explicitly_discardedの変更不能なmappingを返します。"]
     },
     {
-      "name": "EventValue", "source": "mc_remote/b5_values.py", "import": "mc_remote.minecraft",
+      "name": "EventValue", "source": "mc_remote/event_value.py", "import": "mc_remote.minecraft",
       "purpose": "受け取るイベントの型のunionです。",
       "notes": ["event.typeでイベントの種類を判断し、対応する属性を読みます。"]
     },
     {
-      "name": "PickaxePokeEvent", "source": "mc_remote/b5_values.py", "import": "mc_remote.minecraft",
+      "name": "PickaxePokeEvent", "source": "mc_remote/event_value.py", "import": "mc_remote.minecraft",
       "purpose": "ツルハシでブロックを叩いたイベントです。",
       "notes": ["posは発生時のoriginから相対、blockはその時点のBlockValueです。"]
     },
     {
-      "name": "ChatPostedEvent", "source": "mc_remote/b5_values.py", "import": "mc_remote.minecraft",
+      "name": "ChatPostedEvent", "source": "mc_remote/event_value.py", "import": "mc_remote.minecraft",
       "purpose": "チャットに投稿されたイベントです。"
     },
     {
-      "name": "ProjectileHitEvent", "source": "mc_remote/b5_values.py", "import": "mc_remote.minecraft",
+      "name": "ProjectileHitEvent", "source": "mc_remote/event_value.py", "import": "mc_remote.minecraft",
       "purpose": "投射物が当たったイベントです。",
       "notes": ["target.kindで当たった対象の種類を判断します。"]
     },
     {
-      "name": "ProjectileTarget", "source": "mc_remote/b5_values.py", "import": "mc_remote.minecraft",
+      "name": "ProjectileTarget", "source": "mc_remote/event_value.py", "import": "mc_remote.minecraft",
       "purpose": "投射物が当たった対象の型のunionです。"
     },
     {
-      "name": "BlockTarget", "source": "mc_remote/b5_values.py", "import": "mc_remote.minecraft",
+      "name": "BlockTarget", "source": "mc_remote/event_value.py", "import": "mc_remote.minecraft",
       "purpose": "投射物が当たったブロックを表すデータクラスです。"
     },
     {
-      "name": "PlayerTarget", "source": "mc_remote/b5_values.py", "import": "mc_remote.minecraft",
+      "name": "PlayerTarget", "source": "mc_remote/event_value.py", "import": "mc_remote.minecraft",
       "purpose": "投射物がプレイヤーに当たったことを表すデータクラスです。"
     },
     {
-      "name": "EntityTarget", "source": "mc_remote/b5_values.py", "import": "mc_remote.minecraft",
+      "name": "EntityTarget", "source": "mc_remote/event_value.py", "import": "mc_remote.minecraft",
       "purpose": "投射物が当たったエンティティのhandleを持つデータクラスです。"
     },
     {
@@ -552,7 +552,7 @@
     {"name": "RequestFailedError", "source": "mc_remote/connection.py", "import": "mc_remote.minecraft", "purpose": "McRpcErrorの互換用基底"},
     {"name": "PairingExpiredError", "source": "mc_remote/auth.py", "import": "mc_remote.minecraft", "purpose": "clientが判断したpairingの期限切れ。serverのcode/reasonは持たない"},
     {"name": "PairingRequiredError", "source": "mc_remote/auth.py", "import": "mc_remote.minecraft", "purpose": "pair=Falseで認証にpairingが必要"},
-    {"name": "EventContextMismatchError", "source": "mc_remote/b5_values.py", "import": "mc_remote.minecraft", "purpose": "イベントと現在の建築座標系が違う"},
+    {"name": "EventContextMismatchError", "source": "mc_remote/event_value.py", "import": "mc_remote.minecraft", "purpose": "イベントと現在の建築座標系が違う"},
     {"name": "CatalogProjectionError", "source": "mc_remote/projection.py", "import": "mc_remote.minecraft", "purpose": "明示的な補完生成の失敗。stageで段階を読む"},
     {"name": "CatalogProjectionWarning", "source": "mc_remote/projection.py", "import": "mc_remote.minecraft", "purpose": "create()での自動補完生成の失敗"},
     {"name": "WireScopeWarning", "source": "mc_remote/wirescope.py", "import": "mc_remote.minecraft", "purpose": "WireScopeの起動・観測の警告"}

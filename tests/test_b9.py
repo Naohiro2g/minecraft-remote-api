@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from mc_remote.b5_values import ChatPostedEvent, decode_event
 from mc_remote.connection import McRemoteError, McRpcError
+from mc_remote.event_value import ChatPostedEvent, decode_event
 from mc_remote.minecraft import Minecraft, PROTOCOL
 from mc_remote.observer import (
     ObserverValidationError,

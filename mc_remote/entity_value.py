@@ -7,9 +7,19 @@ import re
 from dataclasses import dataclass
 from typing import TypedDict
 
-from .b5_values import EntityHandle
 from .connection import McRemoteError
 from .dimension import require_dimension_key
+
+_HANDLE = re.compile(r"^mcr_eh_[A-Za-z0-9_-]+$")
+
+
+class EntityHandle(str):
+    """Opaque connection-epoch scoped entity handle."""
+
+    def __new__(cls, value):
+        if not isinstance(value, str) or _HANDLE.fullmatch(value) is None:
+            raise ValueError("entity handle has an invalid shape")
+        return super().__new__(cls, value)
 
 
 class PoseValue(TypedDict):
@@ -85,4 +95,4 @@ def decode_nearby_entities(value, max_entities) -> tuple[NearbyEntity, ...]:
     return tuple(result)
 
 
-__all__ = ["NearbyEntity", "PoseValue"]
+__all__ = ["EntityHandle", "NearbyEntity", "PoseValue"]

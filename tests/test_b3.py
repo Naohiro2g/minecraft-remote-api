@@ -809,10 +809,10 @@ def test_create_catalog_failure_warns_and_returns_connected_client():
         assert len(caught) == 1
         assert issubclass(caught[0].category, CatalogProjectionWarning)
         message = str(caught[0].message)
-        assert "stage=fetch" in message
+        assert "Catalog (mc_constants) update skipped:" in message
         assert "catalog.get failed on the short-lived stream" in message
         assert "building can continue" in message
-        assert "may be stale" in message
+        assert "results may be inaccurate" in message
         assert "mcrs_must_not_appear" not in message
         assert mc.setBlock(1, 2, 3, "minecraft:stone") is None
         assert not main.closed
@@ -835,7 +835,7 @@ def test_create_other_projection_stages_warn_and_keep_build_stream():
             warnings.simplefilter("always")
             with api_env(), patched_connection(main, auxiliary):
                 mc = Minecraft.create()
-        assert "stage=validate" in str(caught[0].message)
+        assert "catalog validation failed" in str(caught[0].message)
         assert mc.setBlock(1, 2, 3, "minecraft:stone") is None
 
     # Cache publication: the catalog is valid, but the global save fails.
@@ -857,7 +857,7 @@ def test_create_other_projection_stages_warn_and_keep_build_stream():
         finally:
             minecraft_mod._catalog.save_cached_catalog = original_save
         message = str(caught[0].message)
-        assert "stage=cache" in message
+        assert "could not save the validated raw catalog" in message
         assert "mcrs_cache_secret" not in message
         assert mc.setBlock(1, 2, 3, "minecraft:stone") is None
 
@@ -880,7 +880,7 @@ def test_create_other_projection_stages_warn_and_keep_build_stream():
         finally:
             minecraft_mod._constants_codegen.generate_projection = original_generate
         message = str(caught[0].message)
-        assert "stage=generate" in message
+        assert "could not generate mc_constants projection" in message
         assert "mcrs_generate_secret" not in message
         assert mc.setBlock(1, 2, 3, "minecraft:stone") is None
 
@@ -907,7 +907,7 @@ def test_create_publish_failure_warns_and_keeps_build_stream():
         finally:
             projection_mod.publish_projection = original
         assert len(caught) == 1
-        assert "stage=publish" in str(caught[0].message)
+        assert "catalog projection publication failed" in str(caught[0].message)
         assert mc.setBlock(1, 2, 3, "minecraft:stone") is None
         assert not main.closed
 
@@ -954,7 +954,12 @@ def test_missing_ignore_blocks_generation_but_not_building():
             with api_env(), patched_connection(main):
                 mc = Minecraft.create()
         assert len(caught) == 1
-        assert "stage=ignore" in str(caught[0].message)
+        assert str(caught[0].message) == (
+            "Catalog (mc_constants) update skipped: "
+            "Run `uv run mcremote init` to add the mc_constants.* files to .gitignore. "
+            "The Minecraft connection is ready and building can continue, "
+            "but the results may be inaccurate."
+        )
         assert mc.setBlock(1, 2, 3, "minecraft:stone") is None
         assert not os.path.exists(os.path.join(d, ARTIFACT_NAME))
         assert not os.path.exists(os.path.join(d, MANIFEST_NAME))
@@ -969,11 +974,11 @@ def test_project_init_supplies_ignore_rules_idempotently():
         assert path2 == path and not changed2
         with open(path, "r", encoding="utf-8") as fh:
             content = fh.read()
-        assert content.count("/param_mc_remote.py") == 1
-        assert content.splitlines().count("/mc_constants.py") == 1
-        assert content.splitlines().count("/mc_constants.pyi") == 1
-        assert content.count("/mc_constants.manifest.json") == 1
-        assert content.count("/.mc_constants.*") == 1
+        assert content.splitlines().count("param_mc_remote.py") == 1
+        assert content.splitlines().count("mc_constants.py") == 1
+        assert content.splitlines().count("mc_constants.pyi") == 1
+        assert content.splitlines().count("mc_constants.manifest.json") == 1
+        assert content.splitlines().count(".mc_constants.*") == 1
         assert not os.path.exists(os.path.join(d, ARTIFACT_NAME))
 
 

@@ -117,7 +117,7 @@ Minecraft.create(
 - connection_optionsで応答待機・keepalive・再接続を設定します。on_reconnectは回復を知らせるcallbackです。buildにdimensionとoriginを指定すると初回helloへ渡します。
 - handshake=Falseは接続処理を自分で組み立てる用途です。sandboxはローカルtoken保存先のkeyを指定する互換引数です。
 
-[実装を見る](../mc_remote/minecraft.py#L1268)
+[実装を見る](../mc_remote/minecraft.py#L1270)
 
 <a id="mc-close"></a>
 
@@ -134,7 +134,7 @@ mc.close()
 - with Minecraft.create(...) as mc:のブロックを抜けるとclose()が呼ばれます。明示的にclose()を呼ぶこともできます。
 - 正常に閉じたあとにもう一度呼んでもTrueを返します。同梱WireScopeの実行状態も閉じます。
 
-[実装を見る](../mc_remote/minecraft.py#L1182)
+[実装を見る](../mc_remote/minecraft.py#L1184)
 
 <a id="mc-flush"></a>
 
@@ -978,7 +978,7 @@ mc.authenticate(server_key, token_type = 'session', pair = True)
 
 通常はcreate()が行います。token破棄後はtokenなしhelloへ戻り、auth_requiredのときだけ一度pairingします。server_keyはローカル保存先のkeyで、接続先アドレスを変更する引数ではありません。
 
-[実装を見る](../mc_remote/minecraft.py#L1239)
+[実装を見る](../mc_remote/minecraft.py#L1241)
 
 <a id="values"></a>
 
@@ -1181,7 +1181,7 @@ from mc_remote.minecraft import EntityHandle
 
 spawnEntity()/getNearbyEntities()で得た値を使います。取得した接続でのみ有効で、再接続後は取り直します。
 
-[定義を見る](../mc_remote/b5_values.py#L23)
+[定義を見る](../mc_remote/entity_value.py#L16)
 
 <a id="type-NearbyEntity"></a>
 
@@ -1201,7 +1201,7 @@ from mc_remote.minecraft import NearbyEntity
 
 typeは完全修飾のentity ID、posは建築原点から相対です。
 
-[定義を見る](../mc_remote/entity_value.py#L23)
+[定義を見る](../mc_remote/entity_value.py#L33)
 
 <a id="type-PoseValue"></a>
 
@@ -1222,7 +1222,7 @@ from mc_remote.minecraft import PoseValue
 
 posは建築原点から相対の[x, y, z]、yaw・pitchは角度です。playerのgetPose()も同じkeyを持つdictを返します。
 
-[定義を見る](../mc_remote/entity_value.py#L15)
+[定義を見る](../mc_remote/entity_value.py#L25)
 
 <a id="type-ParticleSpec"></a>
 
@@ -1361,7 +1361,7 @@ from mc_remote.minecraft import EventBatch
 
 eventsを反復して各EventValueを読みます。loss_totals propertyはoverflow/capacity/explicitly_discardedの変更不能なmappingを返します。
 
-[定義を見る](../mc_remote/b5_values.py#L117)
+[定義を見る](../mc_remote/event_value.py#L106)
 
 <a id="type-EventValue"></a>
 
@@ -1379,7 +1379,7 @@ EventValue = PickaxePokeEvent | ChatPostedEvent | ProjectileHitEvent
 
 event.typeでイベントの種類を判断し、対応する属性を読みます。
 
-[定義を見る](../mc_remote/b5_values.py#L113)
+[定義を見る](../mc_remote/event_value.py#L102)
 
 <a id="type-PickaxePokeEvent"></a>
 
@@ -1405,7 +1405,7 @@ from mc_remote.minecraft import PickaxePokeEvent
 
 posは発生時のoriginから相対、blockはその時点のBlockValueです。
 
-[定義を見る](../mc_remote/b5_values.py#L81)
+[定義を見る](../mc_remote/event_value.py#L70)
 
 <a id="type-ChatPostedEvent"></a>
 
@@ -1425,7 +1425,7 @@ from mc_remote.minecraft import ChatPostedEvent
 | `message` | `str` | `必須` |
 | `type` | `str` | `'chat_posted'` |
 
-[定義を見る](../mc_remote/b5_values.py#L94)
+[定義を見る](../mc_remote/event_value.py#L83)
 
 <a id="type-ProjectileHitEvent"></a>
 
@@ -1449,7 +1449,7 @@ from mc_remote.minecraft import ProjectileHitEvent
 
 target.kindで当たった対象の種類を判断します。
 
-[定義を見る](../mc_remote/b5_values.py#L103)
+[定義を見る](../mc_remote/event_value.py#L92)
 
 <a id="type-ProjectileTarget"></a>
 
@@ -1465,7 +1465,7 @@ from mc_remote.minecraft import ProjectileTarget
 ProjectileTarget = BlockTarget | PlayerTarget | EntityTarget
 ```
 
-[定義を見る](../mc_remote/b5_values.py#L77)
+[定義を見る](../mc_remote/event_value.py#L66)
 
 <a id="type-BlockTarget"></a>
 
@@ -1484,7 +1484,7 @@ from mc_remote.minecraft import BlockTarget
 | `face` | `str \| None` | `None` |
 | `kind` | `str` | `'block'` |
 
-[定義を見る](../mc_remote/b5_values.py#L59)
+[定義を見る](../mc_remote/event_value.py#L48)
 
 <a id="type-PlayerTarget"></a>
 
@@ -1500,7 +1500,7 @@ from mc_remote.minecraft import PlayerTarget
 | --- | --- | --- |
 | `kind` | `str` | `'player'` |
 
-[定義を見る](../mc_remote/b5_values.py#L67)
+[定義を見る](../mc_remote/event_value.py#L56)
 
 <a id="type-EntityTarget"></a>
 
@@ -1517,7 +1517,7 @@ from mc_remote.minecraft import EntityTarget
 | `handle` | `EntityHandle` | `必須` |
 | `kind` | `str` | `'entity'` |
 
-[定義を見る](../mc_remote/b5_values.py#L72)
+[定義を見る](../mc_remote/event_value.py#L61)
 
 <a id="type-WireScopeStation"></a>
 
@@ -1552,9 +1552,9 @@ WireScopeStation.local()で作り、Minecraft.create(wirescope=...)に渡しま�
 | [`RequestFailedError`](../mc_remote/connection.py#L109) | McRpcErrorの互換用基底 | `mc_remote.minecraft` |
 | [`PairingExpiredError`](../mc_remote/auth.py#L26) | clientが判断したpairingの期限切れ。serverのcode/reasonは持たない | `mc_remote.minecraft` |
 | [`PairingRequiredError`](../mc_remote/auth.py#L35) | pair=Falseで認証にpairingが必要 | `mc_remote.minecraft` |
-| [`EventContextMismatchError`](../mc_remote/b5_values.py#L32) | イベントと現在の建築座標系が違う | `mc_remote.minecraft` |
-| [`CatalogProjectionError`](../mc_remote/projection.py#L38) | 明示的な補完生成の失敗。stageで段階を読む | `mc_remote.minecraft` |
-| [`CatalogProjectionWarning`](../mc_remote/projection.py#L47) | create()での自動補完生成の失敗 | `mc_remote.minecraft` |
+| [`EventContextMismatchError`](../mc_remote/event_value.py#L21) | イベントと現在の建築座標系が違う | `mc_remote.minecraft` |
+| [`CatalogProjectionError`](../mc_remote/projection.py#L86) | 明示的な補完生成の失敗。stageで段階を読む | `mc_remote.minecraft` |
+| [`CatalogProjectionWarning`](../mc_remote/projection.py#L95) | create()での自動補完生成の失敗 | `mc_remote.minecraft` |
 | [`WireScopeWarning`](../mc_remote/wirescope.py#L46) | WireScopeの起動・観測の警告 | `mc_remote.minecraft` |
 
 <a id="examples"></a>
