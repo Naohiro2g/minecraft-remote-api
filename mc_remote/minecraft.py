@@ -1238,7 +1238,13 @@ class Minecraft(RecoveryMixin):
                 clear_token(server_key)
             raise
 
-    def authenticate(self, server_key, token_type="session", pair=True):
+    def _pairing_origin_hint(self):
+        if self._hello_build is not None:
+            ox, oy, oz = self._hello_build["origin"]
+            return f"({ox}, {oy}, {oz})"
+        return "(200, 0, 200) [default]"
+
+    def authenticate(self, server_key, token_type="session", pair=True, target=None):
         """Try a saved token, then token-less hello before pairing if required.
 
         Pairing is attempted at most once. Errors after that attempt propagate;
@@ -1262,7 +1268,12 @@ class Minecraft(RecoveryMixin):
                     raise PairingRequiredError(exc.reason) from exc
                 paired = True
                 self.conn.reconnect()
-                token = run_pairing(self.conn, token_type=token_type)
+                token = run_pairing(
+                    self.conn,
+                    token_type=token_type,
+                    target=target,
+                    origin_hint=self._pairing_origin_hint(),
+                )
                 save_token(server_key, token)
                 self.conn.reconnect()
 
@@ -1388,7 +1399,31 @@ class Minecraft(RecoveryMixin):
             if handshake:
                 server_key = token_key or sandbox or f"{address}:{port}"
                 mc._server_key = server_key
-                mc.authenticate(server_key, token_type=token_type, pair=pair)
+                resp = mc.authenticate(
+                    server_key,
+                    token_type=token_type,
+                    pair=pair,
+                    target=f"{address}:{port}",
+                )
+                origin = mc._origin
+                origin_note = (
+                    " [default]"
+                    if build is None and (origin.x, origin.y, origin.z) == (200, 0, 200)
+                    else ""
+                )
+                player_name = (
+                    resp.get("player_name") if isinstance(resp, dict) else None
+                )
+                player_part = (
+                    f", player={player_name}"
+                    if isinstance(player_name, str) and player_name
+                    else ""
+                )
+                print(
+                    f"Connected to {address}:{port} "
+                    f"(dimension={mc._dimension}, origin=({origin.x}, {origin.y}, {origin.z})"
+                    f"{origin_note}{player_part})"
+                )
                 if sync_catalog:
                     try:
                         mc.sync_constants()

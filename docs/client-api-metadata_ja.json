@@ -559,12 +559,12 @@
   ],
   "example_notes": [
     "以下は接続方法と、接続済みのmcで行う操作の例です。localhostは同じPCの対応サーバーを指します。別のPCへ接続する場合はaddressを置き換えてください。",
-    "APIの作例はMinecraftへログインし、pairingと接続を済ませてから実行します。ブロックやエンティティを変更する例では復元・削除も行います。"
+    "APIの作例は参加アプリ（マイクラアプリやUnity Webアプリなど）を開き、pairingと接続を済ませてから実行します。ブロックやエンティティを変更する例では復元・削除も行います。"
   ],
   "examples": [
     {
       "title": "接続してチャットを送る",
-      "description": "必要ならターミナルに表示されたpair commandをMinecraft内で実行します。withを抜けると接続を閉じます。",
+      "description": "必要ならターミナルに表示されたpair commandをアプリ（マイクラアプリやUnity Webアプリなど）のチャットで実行します。withを抜けると接続を閉じます。",
       "code": [
         "from mc_remote import Minecraft",
         "",

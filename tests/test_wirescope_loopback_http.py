@@ -20,7 +20,7 @@ import mc_remote.wirescope as wirescope
 
 
 SOURCE_COMMIT = "192d1e3ccd213fb5012b92655e51b779270e15be"
-BUNDLED_APP_SOURCE_COMMIT = "6447f6e8cbfbeeb9d229990b5c4f6e82a5875666"
+BUNDLED_APP_SOURCE_COMMIT = "1a6bc1a12baff31dd4ac944dad93c8018da763a8"
 HELLO = {
     "protocol": "22.0.0",
     "mc_version": "1.21.11",

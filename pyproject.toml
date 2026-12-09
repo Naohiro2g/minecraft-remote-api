@@ -1,6 +1,6 @@
 [project]
 name = "minecraft-remote-api"
-version = "2400.0.0"
+version = "2400.2.0"
 description = "Python Client-API for Minecraft Remote or mc-remote"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -30,7 +30,7 @@ Homepage = "https://github.com/Naohiro2g/minecraft-remote-api"
 Repository = "https://github.com/Naohiro2g/minecraft-remote-api"
 Documentation = "https://github.com/Naohiro2g/minecraft-remote-api/blob/main/README.md"
 Security = "https://github.com/Naohiro2g/mc-remote-knowledge/blob/main/SECURITY.md"
-"WireScope Source" = "https://github.com/Naohiro2g/minecraft-remote-tooling/tree/6447f6e8cbfbeeb9d229990b5c4f6e82a5875666/packages/live"
+"WireScope Source" = "https://github.com/Naohiro2g/minecraft-remote-tooling/tree/1a6bc1a12baff31dd4ac944dad93c8018da763a8/packages/live"
 
 [build-system]
 requires = ["uv_build>=0.11.7,<0.12.0"]

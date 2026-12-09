@@ -1,6 +1,6 @@
 from mc_remote.vec3 import Vec3
 
-# 接続先サーバー（公開 sandbox 以外を使う場合は書き換えてください）
+# 接続先サーバー（公開のマイクラ箱庭サーバー以外を使う場合は書き換えてください）
 ADRS_MCR = "sb.mc-remote.com"
 PORT_MCR = 25575
 

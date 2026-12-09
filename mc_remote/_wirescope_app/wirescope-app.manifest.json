@@ -5,16 +5,16 @@
     "file": "wirescope-app.zip",
     "format": "zip",
     "format_version": 1,
-    "sha256": "da3da0b6cf4d05265bc0c11abaa4913208c7cfc3600b0c3e78c93a356fc431ad"
+    "sha256": "09a62fc044ccd933614dc6a2cdf5c53b368202d450abd3d66680468b06268a1c"
   },
   "source": {
     "repository": "https://github.com/Naohiro2g/minecraft-remote-tooling",
-    "commit": "6447f6e8cbfbeeb9d229990b5c4f6e82a5875666",
+    "commit": "1a6bc1a12baff31dd4ac944dad93c8018da763a8",
     "subdirectory": "packages/live",
-    "corresponding_source_url": "https://github.com/Naohiro2g/minecraft-remote-tooling/tree/6447f6e8cbfbeeb9d229990b5c4f6e82a5875666/packages/live"
+    "corresponding_source_url": "https://github.com/Naohiro2g/minecraft-remote-tooling/tree/1a6bc1a12baff31dd4ac944dad93c8018da763a8/packages/live"
   },
   "build": {
-    "recipe": "npm ci && npm run build:artifact --workspace=@mc-remote/live -- --source-commit 6447f6e8cbfbeeb9d229990b5c4f6e82a5875666",
+    "recipe": "npm ci && npm run build:artifact --workspace=@mc-remote/live -- --source-commit 1a6bc1a12baff31dd4ac944dad93c8018da763a8",
     "toolchain": {
       "node": "24.19.0",
       "rolldown-vite": "7.3.1",
@@ -22,9 +22,9 @@
       "jszip": "3.10.1"
     },
     "input_identity": {
-      "source_commit": "6447f6e8cbfbeeb9d229990b5c4f6e82a5875666",
-      "package_json_sha256": "84b74060253ef940952db82c24e1cee4d18d652ae11449ee601a92d1f72a6bbe",
-      "package_lock_sha256": "e41c451fcd306b358ec6d50c5dc3cbb815fcac1719b1bf9189bc5af1b19e4f0e"
+      "source_commit": "1a6bc1a12baff31dd4ac944dad93c8018da763a8",
+      "package_json_sha256": "931a3eeed1fc1cf26c1e72faafd39261c50f2a116f8b1602cad3293e930a7d4b",
+      "package_lock_sha256": "7ac2256ccd94be92e312397361c3f10d60c0367f5005f2b3b8dabd05b38e1b83"
     }
   },
   "protocols": {
@@ -53,19 +53,19 @@
       "sha256": "7188a9e9ac2c001253b016567d02de343dd9a932eaf638e3eb73597c656b99df"
     },
     {
-      "path": "assets/index-l-OCrrUC.js",
-      "bytes": 66280,
-      "sha256": "77a897ac49b79f9cc1551d2241d90a2c03d937c6bddd62d53ae2bcc9a263a048"
+      "path": "assets/index-tIrK95yV.js",
+      "bytes": 67635,
+      "sha256": "26d277f00ec301efdd8ff56b53fc5cec3d8d79afd3bad6d5f332e82417dbeda3"
     },
     {
-      "path": "assets/index-l-OCrrUC.js.map",
-      "bytes": 200727,
-      "sha256": "13be23df5275321651a5c3f300cae8f278019fa79ca4f94e7a797b14fd1d11cb"
+      "path": "assets/index-tIrK95yV.js.map",
+      "bytes": 205256,
+      "sha256": "4d19747b5c8f29cb4bbe58d1d02372f375e0d15c7c8eafce33c935ea8f8572be"
     },
     {
       "path": "index.html",
       "bytes": 674,
-      "sha256": "b5b076dce86902b8780356ee79f146d610113d0e6f90e8bd40db437fe57adb8d"
+      "sha256": "b6bce1bf41347dda727431d1b9219ebabca34238e7058fc139f3782a66c24652"
     }
   ],
   "license_expression": "AGPL-3.0-only"

@@ -1,13 +1,14 @@
-import socket
-import select
-import sys
 import json
+import os
 import queue
+import select
+import socket
+import sys
 import threading
 import time
+import traceback
 
 from .connection_options import ConnectionOptions, _response_budget
-
 
 DEFAULT_SEND_QUEUE_CAPACITY = 1024
 DEFAULT_REQUEST_TIMEOUT_SECONDS = 900.0
@@ -127,6 +128,17 @@ class McRpcError(RequestFailedError):
         super().__init__(self._format(message))
 
     def _format(self, message):
+        if self.reason == "protocol_mismatch":
+            details = []
+            if self.data.get("server") is not None:
+                details.append(f"server: {self.data['server']}")
+            if self.data.get("client_requires") is not None:
+                details.append(f"client requires: {self.data['client_requires']}")
+            detail_text = f" ({', '.join(details)})" if details else ""
+            return (
+                f"[protocol_mismatch] Protocol version mismatch{detail_text}. "
+                "Please use a compatible server and minecraft-remote-api version."
+            )
         head = self.reason if self.reason is not None else self.code
         parts = [f"[{head}]"]
         if message:
@@ -144,6 +156,28 @@ class McRpcError(RequestFailedError):
             if key in self.data:
                 parts.append(f"{key}={self.data[key]!r}")
         return " ".join(parts)
+
+
+_PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def _cli_excepthook(exc_type, exc_value, exc_tb):
+    if isinstance(exc_value, McRpcError) and exc_value.reason == "protocol_mismatch":
+        frames = traceback.extract_tb(exc_tb)
+        caller = None
+        for frame in frames:
+            abs_name = os.path.abspath(frame.filename)
+            if abs_name != _PACKAGE_DIR and not abs_name.startswith(_PACKAGE_DIR + os.sep):
+                caller = frame
+        if caller is not None:
+            sys.stderr.write("".join(traceback.format_list([caller])))
+        sys.stderr.write(f"{exc_type.__name__}: {exc_value}\n")
+        return
+    sys.__excepthook__(exc_type, exc_value, exc_tb)
+
+
+if sys.excepthook is sys.__excepthook__:
+    sys.excepthook = _cli_excepthook
 
 
 class _JsonRpcFrames:

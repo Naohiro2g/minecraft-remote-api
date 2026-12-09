@@ -39,9 +39,9 @@ class PairingRequiredError(McRemoteError):
         self.reason = reason
         suffix = f" (server reason: {reason})" if reason else ""
         super().__init__(
-            "Minecraft pairing is required but pair=False disables it"
+            "Pairing is required, but pair=False disables it"
             f"{suffix}. Retry with pair=True in an interactive session, "
-            "or provide a credential before running this non-interactively."
+            "or provide a credential before running non-interactively."
         )
 
 
@@ -171,12 +171,21 @@ def _display_pair_code(pair_code):
     return pair_code
 
 
-def pair(conn, *, token_type="session", client=None, interval=1.5, stream=None):
+def pair(
+    conn,
+    *,
+    token_type="session",
+    client=None,
+    interval=1.5,
+    stream=None,
+    target=None,
+    origin_hint=None,
+):
     """Run the pairing flow and return a fresh token (§6.5).
 
     ``auth.pairBegin`` yields a 6-digit ``pair_code`` which is printed with
     instructions to ``stream`` (stdout by default); the player runs the shown
-    ``/mcremote pair NNN-NNN`` command in Minecraft. We then poll
+    ``/mcremote pair NNN-NNN`` command in chat. We then poll
     ``auth.pairPoll`` at
     ``interval`` seconds until ``result.status == "ok"`` (``"pending"`` is not
     an error). ``pair_expired`` / ``pair_not_found`` surface as
@@ -188,6 +197,11 @@ def pair(conn, *, token_type="session", client=None, interval=1.5, stream=None):
     (§6.2)."""
     if stream is None:
         stream = sys.stdout
+    if target is None:
+        addr = getattr(conn, "address", None)
+        prt = getattr(conn, "port", None)
+        if addr is not None and prt is not None:
+            target = f"{addr}:{prt}"
     begin = conn.rpc(
         "auth.pairBegin",
         {"token_type": token_type, "client": client or _default_client()},
@@ -197,9 +211,15 @@ def pair(conn, *, token_type="session", client=None, interval=1.5, stream=None):
     display_code = _display_pair_code(pair_code)
     expires_in = begin.get("expires_in")
 
+    details = []
+    if target:
+        details.append(f"server: {target}")
+    if origin_hint:
+        details.append(f"origin: {origin_hint}")
+    header_suffix = f" ({', '.join(details)})" if details else ""
     stream.write(
-        "\nMinecraft pairing required.\n"
-        f"  Run this in Minecraft:  /mcremote pair {display_code}\n"
+        f"\nPairing required{header_suffix}.\n"
+        f"  Run in chat:  /mcremote pair {display_code}\n"
     )
     if expires_in:
         stream.write(f"  (code expires in {expires_in}s)\n")

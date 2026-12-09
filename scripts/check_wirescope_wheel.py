@@ -20,12 +20,12 @@ MANIFEST_PATH = PurePosixPath(
 )
 EXPECTED_FILES = {
     ARCHIVE_PATH: (
-        83854,
-        "da3da0b6cf4d05265bc0c11abaa4913208c7cfc3600b0c3e78c93a356fc431ad",
+        85269,
+        "09a62fc044ccd933614dc6a2cdf5c53b368202d450abd3d66680468b06268a1c",
     ),
     MANIFEST_PATH: (
         2339,
-        "3dd668a236463809a4cdc6d19375f3e6d75eea0c8089a616d2b761d3a4a05235",
+        "105f61b4d2c8bcac382228541c7067bcd901969574e133212ad65cd4ef537091",
     ),
 }
 LICENSE_EXPRESSION = "MIT AND AGPL-3.0-only"
@@ -36,7 +36,7 @@ LICENSE_FILES = {
 }
 SOURCE_URL = (
     "https://github.com/Naohiro2g/minecraft-remote-tooling/tree/"
-    "6447f6e8cbfbeeb9d229990b5c4f6e82a5875666/packages/live"
+    "1a6bc1a12baff31dd4ac944dad93c8018da763a8/packages/live"
 )
 
 

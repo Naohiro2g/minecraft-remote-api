@@ -4,12 +4,12 @@
 
 PyPIからパッケージを導入した作業用projectで、サンプルを実行します。
 導入する版と対応サーバーは、top-level [`README.md`](../README.md) で確認してください。
-rc1公開後に作業用projectを作る例:
+作業用projectを作る例:
 
 ```bash
 uv init --python 3.13 mc-starter
 cd mc-starter
-uv add "minecraft-remote-api==2400.0.0"
+uv add "minecraft-remote-api==2400.2.0"
 ```
 
 このdirectoryの`.py`ファイルを作業用projectへコピーします。
@@ -23,7 +23,7 @@ VS Codeで使う場合は`.vscode/`の設定もコピーできます。
 cp param_mc_remote.template.py param_mc_remote.py
 ```
 
-公式 sandbox を使う場合、コピー後の変更は不要です。別のサーバーや建築原点を使う場合だけ
+公開のマイクラ箱庭サーバー（`sb.mc-remote.com:25575`）を使う場合、コピー後の変更は不要です。別のサーバー（.NET箱庭やローカル環境など）や建築原点を使う場合だけ
 `param_mc_remote.py` を編集します。このファイルは Git 管理外なので、同じプログラムを共有しても
 ディレクトリごとの接続先は混ざりません。
 
@@ -44,8 +44,8 @@ from mc_constants import block
 uv run python hello.py
 ```
 
-初回は表示された pairing command を Minecraft 内で実行します。接続に成功すると、chat に
-メッセージが出て sea lantern が1個置かれ、同時に `mc_constants.py` と manifest が生成されます。
+初回は表示された pairing command をアプリ（マイクラアプリや Unity Webアプリなど）のチャットで実行します。接続に成功すると、chat に
+メッセージが出て sea lantern が1個置かれ、同時に `mc_constants.py`・`mc_constants.pyi` と manifest が生成されます。
 sea lanternはstarter座標`(5, 67, 5)`に残ります。不要になったら、接続済みのコードから
 `mc.setBlock(5, 67, 5, "air")`を実行して除去してください。
 

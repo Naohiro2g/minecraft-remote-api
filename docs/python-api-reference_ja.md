@@ -2,7 +2,7 @@
 # PythonクライアントAPI一覧（ドラフト）
 
 Pythonから使う操作を、用途別に探すための一覧です。
-対象実装: `minecraft-remote-api 2400.0.0` / Protocol `24.0.0`。
+対象実装: `minecraft-remote-api 2400.2.0` / Protocol `24.0.0`。
 
 Minecraftクラスの公開メソッド・読み取り専用propertyと、よく使う入力・戻り値の型、例外をまとめています。
 
@@ -117,7 +117,7 @@ Minecraft.create(
 - connection_optionsで応答待機・keepalive・再接続を設定します。on_reconnectは回復を知らせるcallbackです。buildにdimensionとoriginを指定すると初回helloへ渡します。
 - handshake=Falseは接続処理を自分で組み立てる用途です。sandboxはローカルtoken保存先のkeyを指定する互換引数です。
 
-[実装を見る](../mc_remote/minecraft.py#L1270)
+[実装を見る](../mc_remote/minecraft.py#L1281)
 
 <a id="mc-close"></a>
 
@@ -971,14 +971,14 @@ mc.hello(auth_token = None)
 ローカルtoken保存先のkeyを使い、helloと必要なpairingを進める。
 
 ```text
-mc.authenticate(server_key, token_type = 'session', pair = True)
+mc.authenticate(server_key, token_type = 'session', pair = True, target = None)
 ```
 
 **戻り値・値:** 認証後のhello応答のdict。
 
 通常はcreate()が行います。token破棄後はtokenなしhelloへ戻り、auth_requiredのときだけ一度pairingします。server_keyはローカル保存先のkeyで、接続先アドレスを変更する引数ではありません。
 
-[実装を見る](../mc_remote/minecraft.py#L1241)
+[実装を見る](../mc_remote/minecraft.py#L1247)
 
 <a id="values"></a>
 
@@ -1542,14 +1542,14 @@ WireScopeStation.local()で作り、Minecraft.create(wirescope=...)に渡しま�
 
 | 名前 | 意味 | import元 |
 | --- | --- | --- |
-| [`CompletionUnknownError`](../mc_remote/connection.py#L81) | 送信済みの要求が完了したか不明。ConnectionLostErrorの子で、serverのcode／reasonは持たない | `mc_remote.minecraft` |
-| [`RequestNotSentError`](../mc_remote/connection.py#L88) | この呼び出しは未送信。causeで再接続失敗／認証待ち／版不一致などを区別するlocal error | `mc_remote.minecraft` |
+| [`CompletionUnknownError`](../mc_remote/connection.py#L82) | 送信済みの要求が完了したか不明。ConnectionLostErrorの子で、serverのcode／reasonは持たない | `mc_remote.minecraft` |
+| [`RequestNotSentError`](../mc_remote/connection.py#L89) | この呼び出しは未送信。causeで再接続失敗／認証待ち／版不一致などを区別するlocal error | `mc_remote.minecraft` |
 | [`StaleEpochError`](../mc_remote/reconnect.py#L13) | 前の接続epochのentity handleを使おうとしたlocal error | `mc_remote.minecraft` |
-| [`McRemoteError`](../mc_remote/connection.py#L66) | クライアント例外の基底 | `mc_remote.minecraft` |
-| [`McRpcError`](../mc_remote/connection.py#L114) | サーバーのJSON-RPC error。reasonで理由を読む | `mc_remote.minecraft` |
-| [`ConnectionLostError`](../mc_remote/connection.py#L70) | 接続が失われた。completion_unknownで送信後の完了不明と送信前の失敗を区別 | `mc_remote.minecraft` |
-| [`RequestTimeoutError`](../mc_remote/connection.py#L96) | 送信後のタイムアウト。完了は不明 | `mc_remote.minecraft` |
-| [`RequestFailedError`](../mc_remote/connection.py#L109) | McRpcErrorの互換用基底 | `mc_remote.minecraft` |
+| [`McRemoteError`](../mc_remote/connection.py#L67) | クライアント例外の基底 | `mc_remote.minecraft` |
+| [`McRpcError`](../mc_remote/connection.py#L115) | サーバーのJSON-RPC error。reasonで理由を読む | `mc_remote.minecraft` |
+| [`ConnectionLostError`](../mc_remote/connection.py#L71) | 接続が失われた。completion_unknownで送信後の完了不明と送信前の失敗を区別 | `mc_remote.minecraft` |
+| [`RequestTimeoutError`](../mc_remote/connection.py#L97) | 送信後のタイムアウト。完了は不明 | `mc_remote.minecraft` |
+| [`RequestFailedError`](../mc_remote/connection.py#L110) | McRpcErrorの互換用基底 | `mc_remote.minecraft` |
 | [`PairingExpiredError`](../mc_remote/auth.py#L26) | clientが判断したpairingの期限切れ。serverのcode/reasonは持たない | `mc_remote.minecraft` |
 | [`PairingRequiredError`](../mc_remote/auth.py#L35) | pair=Falseで認証にpairingが必要 | `mc_remote.minecraft` |
 | [`EventContextMismatchError`](../mc_remote/event_value.py#L21) | イベントと現在の建築座標系が違う | `mc_remote.minecraft` |
@@ -1562,11 +1562,11 @@ WireScopeStation.local()で作り、Minecraft.create(wirescope=...)に渡しま�
 ## 短い作例
 
 以下は接続方法と、接続済みのmcで行う操作の例です。localhostは同じPCの対応サーバーを指します。別のPCへ接続する場合はaddressを置き換えてください。
-APIの作例はMinecraftへログインし、pairingと接続を済ませてから実行します。ブロックやエンティティを変更する例では復元・削除も行います。
+APIの作例は参加アプリ（マイクラアプリやUnity Webアプリなど）を開き、pairingと接続を済ませてから実行します。ブロックやエンティティを変更する例では復元・削除も行います。
 
 ### 接続してチャットを送る
 
-必要ならターミナルに表示されたpair commandをMinecraft内で実行します。withを抜けると接続を閉じます。
+必要ならターミナルに表示されたpair commandをアプリ（マイクラアプリやUnity Webアプリなど）のチャットで実行します。withを抜けると接続を閉じます。
 
 ```python
 from mc_remote import Minecraft
