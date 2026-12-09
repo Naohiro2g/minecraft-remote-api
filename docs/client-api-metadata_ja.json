@@ -73,6 +73,16 @@
         "handshake=Falseは接続処理を自分で組み立てる用途です。sandboxはローカルtoken保存先のkeyを指定する互換引数です。"
       ]
     },
+    "forget": {
+      "group": "connection",
+      "purpose": "指定した接続先のローカル保存済みtokenだけを削除する",
+      "returns": "削除できた場合はTrue、保存がなければFalse。",
+      "protocol": [],
+      "notes": [
+        "サーバーへ接続せず、ローカルのtoken.jsonから該当接続先だけを消します（サーバー側tokenの失効・logoutではありません）。",
+        "共有PCで別のプレイヤーに切り替える場合や、permission_denied発生時にローカルの保存tokenを消して再ペアリングする用途で使います。CLIの uv run mcremote forget <host:port> と同じ動作です。"
+      ]
+    },
     "close": {
       "group": "connection",
       "purpose": "先行するFAST commandの完了を待ち、接続を閉じる",

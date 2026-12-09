@@ -139,6 +139,30 @@ class McRpcError(RequestFailedError):
                 f"[protocol_mismatch] Protocol version mismatch{detail_text}. "
                 "Please use a compatible server and minecraft-remote-api version."
             )
+        if self.reason == "permission_denied":
+            base = str(message).rstrip(".") if message else "Permission denied"
+            extras = [
+                f"{key}={self.data[key]!r}"
+                for key in (
+                    "block_id",
+                    "dimension",
+                    "pos",
+                    "property",
+                    "value",
+                    "allowed",
+                    "bounds",
+                    "violating",
+                )
+                if key in self.data
+            ]
+            extra_text = (" " + " ".join(extras)) if extras else ""
+            return (
+                f"[permission_denied] {base}.{extra_text} "
+                "Check player permissions on the server. "
+                "If another player's token is saved on this PC, run "
+                "'uv run mcremote forget <host:port>' (or Minecraft.forget(host, port)) "
+                "to remove the local token and pair again."
+            )
         head = self.reason if self.reason is not None else self.code
         parts = [f"[{head}]"]
         if message:

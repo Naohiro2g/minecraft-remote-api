@@ -252,5 +252,18 @@ class entity:
 class particle:
     pass
 
+class dimension:
+    OVERWORLD: Literal['minecraft:overworld']
+
 class world_info:
     Y_SEA: Literal[62]
+
+    class OVERWORLD:
+        Y_MIN: int | None
+        Y_MAX: int | None
+        Y_STEVE_MIN: int | None
+        Y_STEVE_MAX: int | None
+        Y_GROUND: Literal[63]
+        Y_SEA: Literal[62]
+        Y_LAVA: int | None
+        Y_CLOUD: int | None

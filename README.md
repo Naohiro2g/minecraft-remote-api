@@ -63,6 +63,8 @@ uv run hello.py
 
 ターミナルに表示される `/mcremote pair NNN-NNN` をアプリ（マイクラアプリやUnity Webアプリなど）のチャットに貼り付け、Enterを押すと認証が完了します。認証は2時間有効です。チャットに `Hello, Minecraft from Python!` と表示され、`(205, 67, 205)` にシーランタンが光れば成功です。
 
+共有PCなどで前のプレイヤーの保存済みトークンが残っており `permission_denied` になった場合は、`uv run mcremote forget <host:port>`（または Python で `Minecraft.forget(host, port)`）を実行してローカルのトークンだけを削除し、再ペアリングしてください。
+
 ---
 
 <a id="jupyter"></a>
@@ -117,7 +119,7 @@ import したモジュールは、カーネルの中にキャッシュされま�
 環境を安全に分離し、VS Code等のエディタで **ブロック名やアイテム名の自動補完（IntelliSense）** を獲得するための公式スターターキットが用意されています。
 
 - **環境アダプター (`param_mc_remote.py`)**: サーバー接続先や建築原点をプログラム本体から分離します（Git管理外）。
-- **基本セット（`mc_remote.mc_constants`）と生きたカタログ補完（`mc_constants`）**: パッケージに39種類の共通基本セット（`from mc_remote.mc_constants import block, world_info`）を同梱し、接続前から補完が使えます。さらに初回接続時には接続先サーバーのブロック定義を自動取得し、実行スクリプトと同じフォルダに `mc_constants.py` / `.pyi` を生成して、その箱庭のブロックや状態の型補完が効くようになります。
+- **基本セット（`mc_remote.mc_constants`）と生きたカタログ補完（`mc_constants`）**: パッケージに39種類の共通基本セット（`from mc_remote.mc_constants import block, dimension, world_info`）を同梱し、接続前から補完（`ow = world_info.OVERWORLD` の `ow.Y_SEA` など）が使えます。さらに初回接続時には接続先サーバーのブロック定義を自動取得し、実行スクリプトと同じフォルダに `mc_constants.py` / `.pyi` を生成して、その箱庭のブロックや次元ごとの定数・状態の型補完が効くようになります。
 - 詳しい段階的学習法は [`starter/README_ja.md`](https://github.com/Naohiro2g/minecraft-remote-api/blob/main/starter/README_ja.md) をご覧ください。
 
 ---

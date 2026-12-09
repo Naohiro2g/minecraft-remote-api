@@ -234,5 +234,19 @@ class particle:
     pass
 
 
+class dimension:
+    OVERWORLD = 'minecraft:overworld'
+
+
 class world_info:
     Y_SEA = 62
+
+    class OVERWORLD:
+        Y_MIN = None
+        Y_MAX = None
+        Y_STEVE_MIN = None
+        Y_STEVE_MAX = None
+        Y_GROUND = 63
+        Y_SEA = 62
+        Y_LAVA = None
+        Y_CLOUD = None

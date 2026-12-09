@@ -52,11 +52,15 @@ sea lanternはstarter座標`(5, 67, 5)`に残ります。不要になったら�
 ## 4. 接続後を観察する
 
 エディタを必要に応じて reload し、`with_completion.py` を開きます。今度は import が解決し、
-`block.` と `world_info.` の補完が出ます。
+`block.`、`block_state.`、`world_info.OVERWORLD.` の補完が出ます。
 
 ```bash
 uv run python with_completion.py
 ```
+
+共有PCなどで別のプレイヤーの保存済みトークンが残り `permission_denied` が出たときは、
+`uv run mcremote forget <host:port>`（または `Minecraft.forget(host, port)`）で
+ローカルのトークンを削除して再ペアリングしてください。
 
 最初の sea lantern の隣に gold block が置かれます。補完用ファイルは接続先から得る一時生成物で、
 この starter の `.gitignore` により commit されません。

@@ -1414,10 +1414,16 @@ class PythonObserverSource:
             self.status = "error"
             self._emit(frame)
 
-    def snapshot(self, frames: Iterable[Mapping] = (), *, emitted_at=None):
+    def snapshot(
+        self,
+        frames: Iterable[Mapping] = (),
+        *,
+        emitted_at=None,
+        allow_ended=False,
+    ):
         """Build a snapshot from a caller-owned, bounded sanitized frame list."""
 
-        if not self.active or self.hello is None:
+        if (not self.active and not allow_ended) or self.hello is None:
             raise ObserverValidationError("observer target is not active")
         value = {
             "schema": OBSERVER_SCHEMA,

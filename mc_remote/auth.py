@@ -125,7 +125,7 @@ def save_token(server_key, token):
 
 
 def clear_token(server_key):
-    """Remove the stored token for ``server_key`` (no-op if absent)."""
+    """Remove the stored token for ``server_key``; return True if removed."""
     data = _read_all()
     if server_key in data:
         del data[server_key]
@@ -140,6 +140,55 @@ def clear_token(server_key):
                 os.unlink(_token_file())
             except OSError:
                 pass
+        return True
+    return False
+
+
+_DEFAULT = object()
+
+
+def _env_first(*names):
+    for name in names:
+        if name in os.environ:
+            return os.environ[name]
+    return None
+
+
+def resolve_token_key(
+    address=_DEFAULT, port=_DEFAULT, *, sandbox=None, token_key=None
+):
+    """Resolve the local token store key without opening any connection."""
+    if token_key or sandbox:
+        return token_key or sandbox
+    host = None if address is _DEFAULT else address
+    port_arg = None if port is _DEFAULT else port
+    if isinstance(host, str) and ":" in host and port_arg is None:
+        raw_host, raw_port = host.rsplit(":", 1)
+        if raw_host and raw_port.isascii() and raw_port.isdecimal():
+            host = raw_host
+            port_arg = int(raw_port)
+    if host is None:
+        env_host = _env_first("MCREMOTE_API_HOST", "JRP_API_HOST")
+        host = env_host if env_host is not None else "localhost"
+    if port_arg is None:
+        env_port = _env_first("MCREMOTE_API_PORT", "JRP_API_PORT")
+        resolved_port = 25575
+        if env_port is not None:
+            try:
+                resolved_port = int(env_port)
+            except ValueError:
+                resolved_port = 25575
+    else:
+        resolved_port = int(port_arg)
+    return f"{host}:{resolved_port}"
+
+
+def forget_token(address=_DEFAULT, port=_DEFAULT, *, sandbox=None, token_key=None):
+    """Delete only the local saved token for the target without connecting."""
+    server_key = resolve_token_key(
+        address, port, sandbox=sandbox, token_key=token_key
+    )
+    return server_key, clear_token(server_key)
 
 
 # --- pairing -------------------------------------------------------------

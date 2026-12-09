@@ -9,12 +9,14 @@ same-origin HTTP adapter.
 
 from __future__ import annotations
 
+import atexit
 import json
 import queue
 import secrets
 import sys
 import threading
 import time
+import weakref
 import webbrowser
 from collections import deque
 from dataclasses import dataclass
@@ -27,6 +29,7 @@ __all__ = ["WireScopeStation", "WireScopeWarning"]
 ATTACH_CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 ATTACH_CODE_LENGTH = 8
 ATTACH_CODE_TTL_SECONDS = 120
+HOLD_TIMEOUT_SECONDS = ATTACH_CODE_TTL_SECONDS
 ATTACH_CODE_MAX_ATTEMPTS = 5
 ATTACH_CODE_MAX_REISSUES = 2
 ATTACH_CODE_REISSUE_COOLDOWN_SECONDS = 5
@@ -421,6 +424,9 @@ class _ObserverPipeline:
         self._source = None
         self._pre_attach_hello = []
         self._attached = False
+        self._deferred_terminal = None
+        self._ended_snapshot = None
+        self._clock = clock
         self._closed = threading.Event()
         self._thread = threading.Thread(
             target=self._run,
@@ -471,27 +477,49 @@ class _ObserverPipeline:
                 self._handle_frame(value)
             elif event == "target-activated":
                 self._source = value
-                code = self._code.activate(value.target_id)
-                self._render_code(code)
-            elif event == "attached":
-                self._attached = True
                 for frame in self._pre_attach_hello:
                     if not self._append(frame):
                         break
                 self._pre_attach_hello.clear()
-                self._publish()
+                if self._latest.terminal is None:
+                    code = self._code.activate(value.target_id)
+                    self._render_code(code)
+            elif event == "attached":
+                self._attached = True
+                if self._deferred_terminal is not None:
+                    if self._ended_snapshot is not None:
+                        snapshot, history = self._ended_snapshot
+                        self._latest.replace(snapshot, history)
+                    self._end(self._deferred_terminal)
+                else:
+                    self._publish()
             elif event == "target-ended":
-                self._end("target-ended")
+                if self._attached:
+                    self._end("target-ended")
+                else:
+                    self._defer_target_ended()
             elif event == "source-closed":
                 self._end("source-closed")
 
     def _handle_frame(self, frame):
-        if not self._attached:
+        if self._source is None:
             if frame.get("method") == "hello":
                 self._pre_attach_hello = (self._pre_attach_hello + [frame])[-2:]
             return
-        if self._append(frame):
+        if self._append(frame) and self._attached:
             self._publish()
+
+    def _defer_target_ended(self):
+        if self._source is not None and self._source.hello is not None:
+            try:
+                snapshot = self._source.snapshot(
+                    self._history.frames(), allow_ended=True
+                )
+            except Exception:
+                self._end("source-closed")
+                return
+            self._ended_snapshot = (snapshot, self._history.metadata())
+        self._deferred_terminal = "target-ended"
 
     def _append(self, frame):
         try:
@@ -560,6 +588,12 @@ class _RuntimeHandle:
         self.pipeline = pipeline
         self.http_station = http_station
         self.source = None
+        self.interactive_hold = False
+        self._terminal = None
+        self._stdin = None
+        self._mc_ref = None
+        self._atexit_registered = False
+        self._closed = False
 
     @property
     def url(self):
@@ -575,7 +609,103 @@ class _RuntimeHandle:
         self.source = source
         return source
 
+    def bind_client(self, mc):
+        self._mc_ref = weakref.ref(mc)
+        if self.interactive_hold and not self._atexit_registered:
+            self._atexit_registered = True
+            atexit.register(self._on_process_exit)
+
+    def on_client_close(self):
+        if not self.interactive_hold:
+            self.close()
+            return
+        if self.http_station is not None and self.http_station.attach_stream_ended.is_set():
+            self.close()
+            return
+        if self.pipeline.terminal_reason is not None and (
+            self.http_station is None
+            or not self.http_station.attach_stream_started.is_set()
+        ):
+            self.close()
+
+    def _on_process_exit(self):
+        self.wait_before_exit()
+
+    def wait_before_exit(self, *, timeout=HOLD_TIMEOUT_SECONDS):
+        mc = self._mc_ref() if self._mc_ref is not None else None
+        if mc is not None and not getattr(mc, "_closed", True):
+            try:
+                mc.close()
+            except Exception:
+                pass
+        if self._closed:
+            return
+        if self.http_station is None:
+            self.close()
+            return
+        if self.http_station.attach_stream_ended.is_set():
+            self.close()
+            return
+        # Allow target-activated / attach code to settle if close just ran.
+        if not self.pipeline.station_ready and not self.http_station.attach_stream_started.is_set():
+            self.close()
+            return
+
+        clock = getattr(self.pipeline, "_clock", time.monotonic)
+        deadline = clock() + timeout
+        stream = self._terminal or sys.stderr
+        try:
+            stream.write(
+                f"WireScope is open at {self.url} "
+                f"(press Enter or Ctrl+C to close, auto-closes in {int(timeout)}s)...\n"
+            )
+            stream.flush()
+        except OSError:
+            pass
+
+        enter_pressed = threading.Event()
+        if self._stdin is not None:
+            def _wait_enter():
+                try:
+                    self._stdin.readline()
+                except Exception:
+                    pass
+                enter_pressed.set()
+
+            threading.Thread(
+                target=_wait_enter,
+                name="mcremote-wirescope-wait",
+                daemon=True,
+            ).start()
+
+        try:
+            while not self._closed and not enter_pressed.is_set():
+                if self.http_station.attach_stream_ended.is_set():
+                    time.sleep(0.15)
+                    break
+                if (
+                    self.pipeline.terminal_reason is not None
+                    and not self.http_station.attach_stream_started.is_set()
+                ):
+                    break
+                if (
+                    not self.pipeline.station_ready
+                    and not self.http_station.attach_stream_started.is_set()
+                ):
+                    break
+                remaining = deadline - clock()
+                if remaining <= 0:
+                    break
+                enter_pressed.wait(min(0.1, remaining))
+        except KeyboardInterrupt:
+            pass
+        finally:
+            self.close()
+
     def close(self):
+        if self._closed:
+            return
+        self._closed = True
         if self.http_station is None:
             self.pipeline.close()
         else:
@@ -658,4 +788,12 @@ def _start_station(
     if not launched:
         runtime.close()
         raise _WireScopeStartError("the WireScope browser could not open")
+    if (
+        terminal is None
+        and getattr(stream, "isatty", lambda: False)()
+        and getattr(sys.stdin, "isatty", lambda: False)()
+    ):
+        runtime.interactive_hold = True
+        runtime._terminal = stream
+        runtime._stdin = sys.stdin
     return runtime
