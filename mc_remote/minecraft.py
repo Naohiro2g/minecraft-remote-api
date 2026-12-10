@@ -1338,7 +1338,6 @@ class Minecraft(RecoveryMixin):
         address: str | None = None,
         port: int | None = None,
         *,
-        sandbox: str | None = None,
         token_key: str | None = None,
     ) -> bool:
         """Delete only the local saved token for a server without connecting.
@@ -1349,7 +1348,6 @@ class Minecraft(RecoveryMixin):
         _server_key, removed = forget_token(
             _AUTH_DEFAULT if address is None else address,
             _AUTH_DEFAULT if port is None else port,
-            sandbox=sandbox,
             token_key=token_key,
         )
         return removed

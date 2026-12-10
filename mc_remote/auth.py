@@ -154,12 +154,10 @@ def _env_first(*names):
     return None
 
 
-def resolve_token_key(
-    address=_DEFAULT, port=_DEFAULT, *, sandbox=None, token_key=None
-):
+def resolve_token_key(address=_DEFAULT, port=_DEFAULT, *, token_key=None):
     """Resolve the local token store key without opening any connection."""
-    if token_key or sandbox:
-        return token_key or sandbox
+    if token_key:
+        return token_key
     host = None if address is _DEFAULT else address
     port_arg = None if port is _DEFAULT else port
     if isinstance(host, str) and ":" in host and port_arg is None:
@@ -183,11 +181,9 @@ def resolve_token_key(
     return f"{host}:{resolved_port}"
 
 
-def forget_token(address=_DEFAULT, port=_DEFAULT, *, sandbox=None, token_key=None):
+def forget_token(address=_DEFAULT, port=_DEFAULT, *, token_key=None):
     """Delete only the local saved token for the target without connecting."""
-    server_key = resolve_token_key(
-        address, port, sandbox=sandbox, token_key=token_key
-    )
+    server_key = resolve_token_key(address, port, token_key=token_key)
     return server_key, clear_token(server_key)
 
 

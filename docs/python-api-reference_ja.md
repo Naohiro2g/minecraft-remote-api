@@ -118,7 +118,7 @@ Minecraft.create(
 - connection_optionsで応答待機・keepalive・再接続を設定します。on_reconnectは回復を知らせるcallbackです。buildにdimensionとoriginを指定すると初回helloへ渡します。
 - handshake=Falseは接続処理を自分で組み立てる用途です。sandboxはローカルtoken保存先のkeyを指定する互換引数です。
 
-[実装を見る](../mc_remote/minecraft.py#L1358)
+[実装を見る](../mc_remote/minecraft.py#L1356)
 
 <a id="mc-forget"></a>
 
@@ -131,7 +131,6 @@ Minecraft.forget(
     address: str | None = None,
     port: int | None = None,
     *,
-    sandbox: str | None = None,
     token_key: str | None = None,
 ) -> bool
 ```
