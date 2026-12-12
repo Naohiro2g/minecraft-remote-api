@@ -3,7 +3,9 @@ from time import sleep
 import param_mc_remote as param
 
 from mc_remote import Minecraft
-from mc_remote.mc_constants import block, world_info
+from mc_remote.mc_constants import block, dimension, world_info
+
+ow = world_info.OVERWORLD
 
 # axis parameters
 AXIS_WIDTH = 40  # x, z: -40 .. 0 .. 40
@@ -54,7 +56,7 @@ def clear_XYZ_axis(mc: Minecraft, wait: float = 0.5) -> None:
         sleep(wait)
 
 
-def reset_minecraft_world(mc: Minecraft, ground: int = world_info.Y_SEA, width: int = 48) -> None:
+def reset_minecraft_world(mc: Minecraft, ground: int = ow.Y_SEA, width: int = 48) -> None:
     mc.setBlocks(-width, ground + 32, -width, width, AXIS_TOP, width, block.AIR)
     sleep(2)
     mc.setBlocks(-width, ground + 1, -width, width, ground + 31, width, block.AIR)
@@ -63,7 +65,7 @@ def reset_minecraft_world(mc: Minecraft, ground: int = world_info.Y_SEA, width: 
     sleep(1)
 
 
-def construction_fields(mc: Minecraft, ground: int = world_info.Y_SEA, x: int = 0, z: int = 0) -> None:
+def construction_fields(mc: Minecraft, ground: int = ow.Y_SEA, x: int = 0, z: int = 0) -> None:
     mc.postToChat(f"Construction fields at x={x}, z={z}")
     for _x in range(-400 + x, 400 + x, 200):
         for _z in range(-400 + z, 400 + z, 200):
@@ -75,9 +77,9 @@ def construction_fields(mc: Minecraft, ground: int = world_info.Y_SEA, x: int = 
 if __name__ == "__main__":
     origin = param.BUILD_ORIGIN
     with Minecraft.create(address=param.ADRS_MCR, port=param.PORT_MCR) as mc:
-        mc.setDimension("overworld")
+        mc.setDimension(dimension.OVERWORLD)
         mc.setBuildOrigin(origin.x, origin.y, origin.z)
         mc.postToChat("axis_flat.py")
-        reset_minecraft_world(mc, ground=world_info.Y_SEA)
+        reset_minecraft_world(mc, ground=ow.Y_SEA)
         # clear_XYZ_axis(mc, wait=0)
         draw_XYZ_axis(mc, wait=0.25)

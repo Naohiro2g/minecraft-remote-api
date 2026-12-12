@@ -21,6 +21,8 @@ class LoopbackHTTPStation:
         self.app = app
         self.pipeline = pipeline
         self._closed = threading.Event()
+        self.attach_stream_started = threading.Event()
+        self.attach_stream_ended = threading.Event()
         handler = self._handler_type()
         self._server = _StationHTTPServer(("127.0.0.1", 0), handler)
         host, port = self._server.server_address[:2]
@@ -159,6 +161,7 @@ class LoopbackHTTPStation:
                 self._stream()
 
             def _stream(self):
+                self.station.attach_stream_started.set()
                 self.send_response(200)
                 self.send_header("Content-Type", contract.STATION_NDJSON_CONTENT_TYPE)
                 self.send_header("Connection", "close")
@@ -194,6 +197,12 @@ class LoopbackHTTPStation:
                                 sent_terminal = True
                 except (BrokenPipeError, ConnectionError, OSError):
                     return
+                finally:
+                    try:
+                        self.wfile.flush()
+                    except OSError:
+                        pass
+                    self.station.attach_stream_ended.set()
 
             def _json_error(self, code, *, status=None):
                 error = contract.attach_error(code)

@@ -6,7 +6,9 @@ coordinates are never included. Pairing must be completed separately by the
 human operator before this script is run.
 """
 import argparse
+import contextlib
 import datetime
+import io
 import json
 import math
 import os
@@ -39,8 +41,14 @@ def main():
     original = None
     touched = False
     try:
-        mc = Minecraft.create(args.address, args.port, token_key=args.token_key,
-                              pair=False, sync_catalog=False)
+        with contextlib.redirect_stdout(io.StringIO()):
+            mc = Minecraft.create(
+                args.address,
+                args.port,
+                token_key=args.token_key,
+                pair=False,
+                sync_catalog=False,
+            )
         result['protocol'] = mc.protocol
         result['minecraft_version'] = mc.mc_version
         if args.position:

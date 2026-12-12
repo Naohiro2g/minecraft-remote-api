@@ -6,7 +6,9 @@ coordinates are never included. Pairing must be completed separately by the
 human operator before this script is run.
 """
 import argparse
+import contextlib
 import datetime
+import io
 import json
 import math
 import os
@@ -49,9 +51,18 @@ def main():
         finally:
             measurements[name] = round(time.perf_counter() - started, 6)
     try:
-        mc = measured('hello', lambda: Minecraft.create(
-            args.address, args.port, token_key=args.token_key, pair=False,
-            sync_catalog=False, on_reconnect=events.append))
+        def _create():
+            with contextlib.redirect_stdout(io.StringIO()):
+                return Minecraft.create(
+                    args.address,
+                    args.port,
+                    token_key=args.token_key,
+                    pair=False,
+                    sync_catalog=False,
+                    on_reconnect=events.append,
+                )
+
+        mc = measured('hello', _create)
         # A confirmed non-default build origin must survive the new hello.
         before = mc._origin
         mc.setBuildOrigin(before.x + 1, before.y, before.z + 1)

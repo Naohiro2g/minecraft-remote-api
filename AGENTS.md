@@ -1,7 +1,7 @@
 # AGENTS.md - minecraft-remote-api
 
 `minecraft-remote-api` は、マイクラリモコンの Python クライアント / API パッケージです。
-Python コードから McRemote サーバー側プラグインへ接続し、Minecraft 世界に建築できます。
+Python コードからマイクラリモコン対応の箱庭（マイクラ箱庭や .NET箱庭など）へ接続し、建築できます。
 
 ## McRemote SSOT
 

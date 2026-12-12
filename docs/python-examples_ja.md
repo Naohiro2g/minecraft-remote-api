@@ -12,10 +12,10 @@ Pythonの呼び出し方・引数・戻り値を探すには [クライアント
 Jupyterでモジュールを更新したらカーネルを再起動し、importと接続をやり直してください。
 
 pygameを使う教材では `uv add pygame-ce` で追加できます。
-パッケージのextraを使う場合は、導入する版も指定します。rc1公開後の例:
+パッケージのextraを使う場合は、導入する版も指定できます。例:
 
 ```bash
-uv add "minecraft-remote-api[pygame]==2321.1.0"
+uv add "minecraft-remote-api[pygame]==2400.2.0"
 ```
 
 extraは `pygame-ce>=2.5` を指定します。本家の `pygame` と同時に入れないでください。
@@ -112,13 +112,13 @@ force省略と明示booleanの違いもそのまま送信します。
 
 [particle_graph.py](../examples/particle_graph.py) は、playerの足元を原点にして
 `y = 3 + 2 sin(sqrt(x² + z²))` を81点の青いdustで描きます。
-`examples/param_mc_remote.py` の接続設定を用意し、対応するMcRemoteサーバーへ接続して実行します。
+`examples/param_mc_remote.py` の接続設定を用意し、対応する箱庭サーバーへ接続して実行します。
 
 ```bash
 uv run python examples/particle_graph.py
 ```
 
-初回は表示されるpair commandをMinecraft内で実行します。描画範囲は原点からX/Z ±4、Y 1〜5です。
+初回は表示されるpair commandをアプリ（マイクラアプリやUnity Webアプリなど）のチャットで実行します。描画範囲は原点からX/Z ±4、Y 1〜5です。
 表示はself向けで、blockやentityは変更せず、粒子は自然に消えます。
 単点RPCを81回送り、自動再描画や自動retryは行いません。
 `spawnParticle()` は `FAST` でも応答を待つrequestです。

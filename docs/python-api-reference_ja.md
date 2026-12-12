@@ -2,7 +2,7 @@
 # PythonクライアントAPI一覧（ドラフト）
 
 Pythonから使う操作を、用途別に探すための一覧です。
-対象実装: `minecraft-remote-api 2400.0.0` / Protocol `24.0.0`。
+対象実装: `minecraft-remote-api 2400.2.0` / Protocol `24.0.0`。
 
 Minecraftクラスの公開メソッド・読み取り専用propertyと、よく使う入力・戻り値の型、例外をまとめています。
 
@@ -14,7 +14,7 @@ Minecraftクラスの公開メソッド・読み取り専用propertyと、よく
 
 | 用途 | 主な入口 |
 | --- | --- |
-| [接続と終了](#connection) | `connection_epoch`、`call_options`、`create`、`close`、`flush` |
+| [接続と終了](#connection) | `connection_epoch`、`call_options`、`create`、`forget`、`close`、`flush` |
 | [建築原点・次元・実行モード](#build) | `setDimension`、`setBuildOrigin`、`setBuildMode`、`build_mode`、`trace_delay` |
 | [ブロック](#block) | `setBlock`、`getBlock`、`setBlocks`、`getBlocks`、`getHeight` |
 | [プレイヤー](#player) | `getPos`、`setPos`、`getPose`、`setPose`、`getDirection`、`setDirection` |
@@ -47,6 +47,7 @@ Minecraftクラスの公開メソッド・読み取り専用propertyと、よく
 | [`mc.connection_epoch`](#mc-connection_epoch) | 現在の接続epochを読む | int | Python内の補助機能 |
 | [`mc.call_options()`](#mc-call_options) | このcontextから送る呼び出しの応答待ちを延ばす | context manager | Python内の補助機能 |
 | [`Minecraft.create()`](#mc-create) | サーバーへ接続し、認証と必要なpairing、カタログ同期を進める | `Minecraft` | [`hello`](https://mc-remote.com/api/#connection)、[`auth.pairBegin`](https://mc-remote.com/api/#auth)、[`auth.pairPoll`](https://mc-remote.com/api/#auth)、[`catalog.get`](https://mc-remote.com/api/#catalog) |
+| [`Minecraft.forget()`](#mc-forget) | 指定した接続先のローカル保存済みtokenだけを削除する | `bool` | Python内の補助機能 |
 | [`mc.close()`](#mc-close) | 先行するFAST commandの完了を待ち、接続を閉じる | 正常終了時はTrue | [`connection.flush`](https://mc-remote.com/api/#connection) |
 | [`mc.flush()`](#mc-flush) | この接続で先に送ったcommandの完了を確認する | `None` | [`connection.flush`](https://mc-remote.com/api/#connection) |
 
@@ -64,7 +65,7 @@ mc.connection_epoch
 
 再接続で増えます。旧接続のhandleやflushの保証を区別します。
 
-[実装を見る](../mc_remote/minecraft.py#L280)
+[実装を見る](../mc_remote/minecraft.py#L284)
 
 <a id="mc-call_options"></a>
 
@@ -80,7 +81,7 @@ mc.call_options(*, response_idle_timeout)
 
 with mc.call_options(response_idle_timeout=...)で秒を指定します。接続既定値より短くしません。複数threadではcontextごとに独立し、同じ接続の待機中callの最長値を使います。
 
-[実装を見る](../mc_remote/minecraft.py#L287)
+[実装を見る](../mc_remote/minecraft.py#L291)
 
 <a id="mc-create"></a>
 
@@ -117,7 +118,29 @@ Minecraft.create(
 - connection_optionsで応答待機・keepalive・再接続を設定します。on_reconnectは回復を知らせるcallbackです。buildにdimensionとoriginを指定すると初回helloへ渡します。
 - handshake=Falseは接続処理を自分で組み立てる用途です。sandboxはローカルtoken保存先のkeyを指定する互換引数です。
 
-[実装を見る](../mc_remote/minecraft.py#L1270)
+[実装を見る](../mc_remote/minecraft.py#L1356)
+
+<a id="mc-forget"></a>
+
+### `Minecraft.forget`
+
+指定した接続先のローカル保存済みtokenだけを削除する。
+
+```text
+Minecraft.forget(
+    address: str | None = None,
+    port: int | None = None,
+    *,
+    token_key: str | None = None,
+) -> bool
+```
+
+**戻り値・値:** 削除できた場合はTrue、保存がなければFalse。
+
+- サーバーへ接続せず、ローカルのtoken.jsonから該当接続先だけを消します（サーバー側tokenの失効・logoutではありません）。
+- 共有PCで別のプレイヤーに切り替える場合や、permission_denied発生時にローカルの保存tokenを消して再ペアリングする用途で使います。CLIの uv run mcremote forget <host:port> と同じ動作です。
+
+[実装を見る](../mc_remote/minecraft.py#L1337)
 
 <a id="mc-close"></a>
 
@@ -134,7 +157,7 @@ mc.close()
 - with Minecraft.create(...) as mc:のブロックを抜けるとclose()が呼ばれます。明示的にclose()を呼ぶこともできます。
 - 正常に閉じたあとにもう一度呼んでもTrueを返します。同梱WireScopeの実行状態も閉じます。
 
-[実装を見る](../mc_remote/minecraft.py#L1184)
+[実装を見る](../mc_remote/minecraft.py#L1233)
 
 <a id="mc-flush"></a>
 
@@ -151,7 +174,7 @@ mc.flush() -> None
 - ブロックの現在値を読む操作はgetBlock()/getBlocks()で行います。
 - タイムアウトした場合はRequestTimeoutErrorになり、接続を閉じます。先行操作の完了は不明なので、自動再試行しません。
 
-[実装を見る](../mc_remote/minecraft.py#L929)
+[実装を見る](../mc_remote/minecraft.py#L939)
 
 <a id="build"></a>
 
@@ -179,7 +202,7 @@ mc.setDimension(dimension)
 
 プレイヤーを次元間で移動する操作はsetPos()/setPose()で行います。
 
-[実装を見る](../mc_remote/minecraft.py#L962)
+[実装を見る](../mc_remote/minecraft.py#L972)
 
 <a id="mc-setBuildOrigin"></a>
 
@@ -195,7 +218,7 @@ mc.setBuildOrigin(x, y, z)
 
 x・y・zは絶対位置の整数です。以後の位置はこの原点から相対になります。Yにも同じ加算を使います。
 
-[実装を見る](../mc_remote/minecraft.py#L968)
+[実装を見る](../mc_remote/minecraft.py#L978)
 
 <a id="mc-setBuildMode"></a>
 
@@ -217,7 +240,7 @@ mc.setBuildMode(mode: BuildMode, *, trace_delay: float) -> None
 - trace_delayは0〜2秒です。省略すると現在の値を保ちます。
 - FASTがnotificationになるのはsetBlock()/setBlocks()です。spawnParticle()などは各モードでも応答を待ちます。
 
-[実装を見る](../mc_remote/minecraft.py#L907)
+[実装を見る](../mc_remote/minecraft.py#L917)
 
 <a id="mc-build_mode"></a>
 
@@ -233,7 +256,7 @@ mc.build_mode: BuildMode
 
 変更はsetBuildMode()で行います。
 
-[実装を見る](../mc_remote/minecraft.py#L854)
+[実装を見る](../mc_remote/minecraft.py#L864)
 
 <a id="mc-trace_delay"></a>
 
@@ -249,7 +272,7 @@ mc.trace_delay: float
 
 変更はsetBuildMode(..., trace_delay=...)で行います。
 
-[実装を見る](../mc_remote/minecraft.py#L861)
+[実装を見る](../mc_remote/minecraft.py#L871)
 
 <a id="block"></a>
 
@@ -292,7 +315,7 @@ mc.setBlock(x, y, z, block_id: str, *, state: Mapping[str, StateScalar] | None =
 
 </details>
 
-[実装を見る](../mc_remote/minecraft.py#L397)
+[実装を見る](../mc_remote/minecraft.py#L407)
 
 <a id="mc-getBlock"></a>
 
@@ -306,7 +329,7 @@ mc.getBlock(x, y, z) -> BlockValue
 
 **戻り値・値:** [BlockValue](#type-BlockValue)。block_idとstateは属性で読みます。
 
-[実装を見る](../mc_remote/minecraft.py#L411)
+[実装を見る](../mc_remote/minecraft.py#L421)
 
 <a id="mc-setBlocks"></a>
 
@@ -355,7 +378,7 @@ mc.setBlocks(
 
 </details>
 
-[実装を見る](../mc_remote/minecraft.py#L843)
+[実装を見る](../mc_remote/minecraft.py#L853)
 
 <a id="mc-getBlocks"></a>
 
@@ -372,7 +395,7 @@ mc.getBlocks(x0, y0, z0, x1, y1, z1) -> tuple[BlockValue, ...]
 - 各軸は入力の大小からmin/maxを決め、両端を含みます。結果はZが最も速く変わり、次にY、最後にXの順です。
 - tupleと各BlockValueは取得時点の変更不能なsnapshotです。
 
-[実装を見る](../mc_remote/minecraft.py#L416)
+[実装を見る](../mc_remote/minecraft.py#L426)
 
 <a id="mc-getHeight"></a>
 
@@ -401,7 +424,7 @@ mc.getHeight(x, z, max_y) -> int
 
 </details>
 
-[実装を見る](../mc_remote/minecraft.py#L438)
+[実装を見る](../mc_remote/minecraft.py#L448)
 
 <a id="player"></a>
 
@@ -430,7 +453,7 @@ mc.getPos()
 
 posは建築原点から相対です。プレイヤー名は渡しません。
 
-[実装を見る](../mc_remote/minecraft.py#L981)
+[実装を見る](../mc_remote/minecraft.py#L991)
 
 <a id="mc-setPos"></a>
 
@@ -446,7 +469,7 @@ mc.setPos(dimension, x, y, z)
 
 dimensionを明示します。x・y・zは建築原点から相対で、小数も使えます。
 
-[実装を見る](../mc_remote/minecraft.py#L991)
+[実装を見る](../mc_remote/minecraft.py#L1001)
 
 <a id="mc-getPose"></a>
 
@@ -462,7 +485,7 @@ mc.getPose()
 
 posは[x, y, z]のlistで、建築原点から相対です。yaw・pitchは角度です。
 
-[実装を見る](../mc_remote/minecraft.py#L1003)
+[実装を見る](../mc_remote/minecraft.py#L1013)
 
 <a id="mc-setPose"></a>
 
@@ -478,7 +501,7 @@ mc.setPose(dimension, x, y, z, yaw, pitch)
 
 dimensionを明示します。yaw・pitchは角度で、数値の検証と正準化はサーバーが行います。
 
-[実装を見る](../mc_remote/minecraft.py#L1013)
+[実装を見る](../mc_remote/minecraft.py#L1023)
 
 <a id="mc-getDirection"></a>
 
@@ -492,7 +515,7 @@ mc.getDirection() -> DirectionValue
 
 **戻り値・値:** [DirectionValue](#type-DirectionValue)。X/Y/Z成分のtuple。
 
-[実装を見る](../mc_remote/minecraft.py#L449)
+[実装を見る](../mc_remote/minecraft.py#L459)
 
 <a id="mc-setDirection"></a>
 
@@ -508,7 +531,7 @@ mc.setDirection(x, y, z) -> DirectionValue
 
 有限な方向ベクトルを渡します。サーバーが正規化し、Pythonは入力の大きさや精度を変えず送ります。
 
-[実装を見る](../mc_remote/minecraft.py#L462)
+[実装を見る](../mc_remote/minecraft.py#L472)
 
 <a id="entity"></a>
 
@@ -538,7 +561,7 @@ mc.spawnEntity(x, y, z, entity) -> EntityHandle
 
 entityはcowなどのID文字列です。handleは取得した接続で使い、再接続後は取り直します。
 
-[実装を見る](../mc_remote/minecraft.py#L628)
+[実装を見る](../mc_remote/minecraft.py#L638)
 
 <a id="mc-getNearbyEntities"></a>
 
@@ -555,7 +578,7 @@ mc.getNearbyEntities(x, y, z, radius, max_entities) -> tuple[NearbyEntity, ...]
 - radiusとmax_entitiesは必須引数です。半径は0〜64、件数は1〜64で、サーバーがさらに小さい上限を設定している場合があります。
 - プレイヤーは含みません。検索でchunkをloadせず、結果のposは建築原点から相対です。取得後にエンティティが消える場合があります。
 
-[実装を見る](../mc_remote/minecraft.py#L684)
+[実装を見る](../mc_remote/minecraft.py#L694)
 
 <a id="mc-getEntityPose"></a>
 
@@ -569,7 +592,7 @@ mc.getEntityPose(handle: str) -> PoseValue
 
 **戻り値・値:** [PoseValue](#type-PoseValue)。dimension・pos・yaw・pitchを含むdict。
 
-[実装を見る](../mc_remote/minecraft.py#L704)
+[実装を見る](../mc_remote/minecraft.py#L714)
 
 <a id="mc-setEntityPose"></a>
 
@@ -585,7 +608,7 @@ mc.setEntityPose(handle: str, dimension, x, y, z, yaw, pitch) -> PoseValue
 
 次元を移動しても成功時は同じhandleを使えます。この接続の建築次元・原点は変わりません。
 
-[実装を見る](../mc_remote/minecraft.py#L711)
+[実装を見る](../mc_remote/minecraft.py#L721)
 
 <a id="mc-getEntityDirection"></a>
 
@@ -599,7 +622,7 @@ mc.getEntityDirection(handle: str) -> DirectionValue
 
 **戻り値・値:** DirectionValue。
 
-[実装を見る](../mc_remote/minecraft.py#L475)
+[実装を見る](../mc_remote/minecraft.py#L485)
 
 <a id="mc-setEntityDirection"></a>
 
@@ -613,7 +636,7 @@ mc.setEntityDirection(handle: str, x, y, z) -> DirectionValue
 
 **戻り値・値:** 変更後のDirectionValue。
 
-[実装を見る](../mc_remote/minecraft.py#L485)
+[実装を見る](../mc_remote/minecraft.py#L495)
 
 <a id="mc-removeEntity"></a>
 
@@ -629,7 +652,7 @@ mc.removeEntity(handle: str) -> None
 
 削除したhandleは即時失効します。
 
-[実装を見る](../mc_remote/minecraft.py#L728)
+[実装を見る](../mc_remote/minecraft.py#L738)
 
 <a id="sign"></a>
 
@@ -655,7 +678,7 @@ mc.getSign(x, y, z) -> SignValue
 
 指定位置に看板が必要です。waxedな看板も読めます。
 
-[実装を見る](../mc_remote/minecraft.py#L509)
+[実装を見る](../mc_remote/minecraft.py#L519)
 
 <a id="mc-setSign"></a>
 
@@ -672,7 +695,7 @@ mc.setSign(x, y, z, *, front = None, back = None) -> None
 - frontまたはbackの少なくとも片方を、4行のsequenceで指定します。省略した面は保ち、指定した面の4行はすべて置き換えます。
 - 各行は文字列、またはtext・color・decorationsを持つmappingです。waxedな看板への変更はsign_waxedになります。
 
-[実装を見る](../mc_remote/minecraft.py#L516)
+[実装を見る](../mc_remote/minecraft.py#L526)
 
 <a id="mc-updateSignLine"></a>
 
@@ -688,7 +711,7 @@ mc.updateSignLine(x, y, z, face, line_index, line) -> None
 
 faceはfront/back、line_indexは0〜3です。lineは文字列、またはtext・color・decorationsのmappingです。
 
-[実装を見る](../mc_remote/minecraft.py#L531)
+[実装を見る](../mc_remote/minecraft.py#L541)
 
 <a id="effect"></a>
 
@@ -743,7 +766,7 @@ mc.spawnParticle(
 - 受け取った生成数と、Minecraft画面で実際に見える粒子数は別です。描画はクライアントの距離・設定にも依存します。
 - FASTでも応答を待つrequestです。[3Dグラフの作例](../examples/particle_graph.py)も参照できます。
 
-[実装を見る](../mc_remote/minecraft.py#L581)
+[実装を見る](../mc_remote/minecraft.py#L591)
 
 <a id="mc-playSound"></a>
 
@@ -773,7 +796,7 @@ mc.playSound(
 - receiverのworldは近くのプレイヤー向け、selfはpairingしたプレイヤー向けです。
 - 辞書の設定は **controls の形で渡せます。音名からnoteへの換算はユーザーコードで行います。
 
-[実装を見る](../mc_remote/minecraft.py#L639)
+[実装を見る](../mc_remote/minecraft.py#L649)
 
 <a id="mc-playBlockSound"></a>
 
@@ -801,7 +824,7 @@ mc.playBlockSound(
 - 省略したvolume/pitchは、そのブロックのSoundGroupの値を使います。pitchまたはnoteを指定すると元の高さを置き換えます。
 - None・pitch/note・receiverの渡し方はplaySound()と同じです。airの位置ではno_blockになります。
 
-[実装を見る](../mc_remote/minecraft.py#L661)
+[実装を見る](../mc_remote/minecraft.py#L671)
 
 <a id="mc-strikeLightning"></a>
 
@@ -817,7 +840,7 @@ mc.strikeLightning(x, y, z) -> None
 
 worldにdamage・発火などの効果を与える操作です。自動再試行しません。
 
-[実装を見る](../mc_remote/minecraft.py#L496)
+[実装を見る](../mc_remote/minecraft.py#L506)
 
 <a id="events"></a>
 
@@ -841,7 +864,7 @@ mc.postToChat(message) -> None
 
 **戻り値・値:** None。成功resultはnull。
 
-[実装を見る](../mc_remote/minecraft.py#L975)
+[実装を見る](../mc_remote/minecraft.py#L985)
 
 <a id="mc-pollEvents"></a>
 
@@ -861,7 +884,7 @@ mc.pollEvents(max_events = None) -> EventBatch
 - max_eventsは正の整数、省略するとサーバーの取得件数を使います。
 - 各イベントは発生時のdimensionとoriginを持ちます。位置を建築に使う前にassertEventContext()で現在の原点と合うかを確認できます。
 
-[実装を見る](../mc_remote/minecraft.py#L736)
+[実装を見る](../mc_remote/minecraft.py#L746)
 
 <a id="mc-assertEventContext"></a>
 
@@ -877,7 +900,7 @@ mc.assertEventContext(event: EventValue) -> None
 
 ローカルで確認し、イベントを捨てたり建築状態を変更したりしません。
 
-[実装を見る](../mc_remote/minecraft.py#L785)
+[実装を見る](../mc_remote/minecraft.py#L795)
 
 <a id="catalog"></a>
 
@@ -903,7 +926,7 @@ mc.catalog_cache_matches
 
 hashが変わったらsync_constants()で補完を更新します。接続中のhash照合であり、オフラインの適合を保証するものではありません。
 
-[実装を見る](../mc_remote/minecraft.py#L284)
+[実装を見る](../mc_remote/minecraft.py#L288)
 
 <a id="mc-getCatalog"></a>
 
@@ -919,7 +942,7 @@ mc.getCatalog()
 
 別の短命な認証済み接続を使います。補完ファイルを生成する場合はsync_constants()を使います。
 
-[実装を見る](../mc_remote/minecraft.py#L1085)
+[実装を見る](../mc_remote/minecraft.py#L1095)
 
 <a id="mc-sync_constants"></a>
 
@@ -937,7 +960,7 @@ mc.sync_constants(target_dir = None, force = False)
 - Git管理下では生成物をignoreする設定が必要です。mcremote initで設定できます。
 - 明示的に呼んだときの失敗はCatalogProjectionErrorです。create()内の自動同期では警告になります。
 
-[実装を見る](../mc_remote/minecraft.py#L1099)
+[実装を見る](../mc_remote/minecraft.py#L1109)
 
 <a id="advanced"></a>
 
@@ -962,7 +985,7 @@ mc.hello(auth_token = None)
 
 通常はcreate()が行います。1接続に1回のhandshakeです。auth_tokenは保存済みcredentialを自分で扱う用途です。
 
-[実装を見る](../mc_remote/minecraft.py#L290)
+[実装を見る](../mc_remote/minecraft.py#L294)
 
 <a id="mc-authenticate"></a>
 
@@ -971,14 +994,14 @@ mc.hello(auth_token = None)
 ローカルtoken保存先のkeyを使い、helloと必要なpairingを進める。
 
 ```text
-mc.authenticate(server_key, token_type = 'session', pair = True)
+mc.authenticate(server_key, token_type = 'session', pair = True, target = None)
 ```
 
 **戻り値・値:** 認証後のhello応答のdict。
 
 通常はcreate()が行います。token破棄後はtokenなしhelloへ戻り、auth_requiredのときだけ一度pairingします。server_keyはローカル保存先のkeyで、接続先アドレスを変更する引数ではありません。
 
-[実装を見る](../mc_remote/minecraft.py#L1241)
+[実装を見る](../mc_remote/minecraft.py#L1303)
 
 <a id="values"></a>
 
@@ -1100,7 +1123,7 @@ from mc_remote.minecraft import BuildMode
 
 DEBUGは応答を待つrequest、TRACEはrequest後に待ち時間を入れるモード、FASTはnotificationで送るモードです。FASTの完了は同じepochのflush()/close()で確認します。再接続した後のflushは、旧接続で送った分を保証しません。last_flushとlast_reconnectも確認してください。
 
-[定義を見る](../mc_remote/minecraft.py#L82)
+[定義を見る](../mc_remote/minecraft.py#L85)
 
 <a id="type-BlockValue"></a>
 
@@ -1531,7 +1554,7 @@ from mc_remote.wirescope import WireScopeStation
 
 WireScopeStation.local()で作り、Minecraft.create(wirescope=...)に渡します。wirescope=Trueも同じ設定の簡単な入口です。
 
-[定義を見る](../mc_remote/wirescope.py#L63)
+[定義を見る](../mc_remote/wirescope.py#L66)
 
 <a id="errors"></a>
 
@@ -1542,31 +1565,31 @@ WireScopeStation.local()で作り、Minecraft.create(wirescope=...)に渡しま�
 
 | 名前 | 意味 | import元 |
 | --- | --- | --- |
-| [`CompletionUnknownError`](../mc_remote/connection.py#L81) | 送信済みの要求が完了したか不明。ConnectionLostErrorの子で、serverのcode／reasonは持たない | `mc_remote.minecraft` |
-| [`RequestNotSentError`](../mc_remote/connection.py#L88) | この呼び出しは未送信。causeで再接続失敗／認証待ち／版不一致などを区別するlocal error | `mc_remote.minecraft` |
+| [`CompletionUnknownError`](../mc_remote/connection.py#L82) | 送信済みの要求が完了したか不明。ConnectionLostErrorの子で、serverのcode／reasonは持たない | `mc_remote.minecraft` |
+| [`RequestNotSentError`](../mc_remote/connection.py#L89) | この呼び出しは未送信。causeで再接続失敗／認証待ち／版不一致などを区別するlocal error | `mc_remote.minecraft` |
 | [`StaleEpochError`](../mc_remote/reconnect.py#L13) | 前の接続epochのentity handleを使おうとしたlocal error | `mc_remote.minecraft` |
-| [`McRemoteError`](../mc_remote/connection.py#L66) | クライアント例外の基底 | `mc_remote.minecraft` |
-| [`McRpcError`](../mc_remote/connection.py#L114) | サーバーのJSON-RPC error。reasonで理由を読む | `mc_remote.minecraft` |
-| [`ConnectionLostError`](../mc_remote/connection.py#L70) | 接続が失われた。completion_unknownで送信後の完了不明と送信前の失敗を区別 | `mc_remote.minecraft` |
-| [`RequestTimeoutError`](../mc_remote/connection.py#L96) | 送信後のタイムアウト。完了は不明 | `mc_remote.minecraft` |
-| [`RequestFailedError`](../mc_remote/connection.py#L109) | McRpcErrorの互換用基底 | `mc_remote.minecraft` |
+| [`McRemoteError`](../mc_remote/connection.py#L67) | クライアント例外の基底 | `mc_remote.minecraft` |
+| [`McRpcError`](../mc_remote/connection.py#L115) | サーバーのJSON-RPC error。reasonで理由を読む | `mc_remote.minecraft` |
+| [`ConnectionLostError`](../mc_remote/connection.py#L71) | 接続が失われた。completion_unknownで送信後の完了不明と送信前の失敗を区別 | `mc_remote.minecraft` |
+| [`RequestTimeoutError`](../mc_remote/connection.py#L97) | 送信後のタイムアウト。完了は不明 | `mc_remote.minecraft` |
+| [`RequestFailedError`](../mc_remote/connection.py#L110) | McRpcErrorの互換用基底 | `mc_remote.minecraft` |
 | [`PairingExpiredError`](../mc_remote/auth.py#L26) | clientが判断したpairingの期限切れ。serverのcode/reasonは持たない | `mc_remote.minecraft` |
 | [`PairingRequiredError`](../mc_remote/auth.py#L35) | pair=Falseで認証にpairingが必要 | `mc_remote.minecraft` |
 | [`EventContextMismatchError`](../mc_remote/event_value.py#L21) | イベントと現在の建築座標系が違う | `mc_remote.minecraft` |
 | [`CatalogProjectionError`](../mc_remote/projection.py#L86) | 明示的な補完生成の失敗。stageで段階を読む | `mc_remote.minecraft` |
 | [`CatalogProjectionWarning`](../mc_remote/projection.py#L95) | create()での自動補完生成の失敗 | `mc_remote.minecraft` |
-| [`WireScopeWarning`](../mc_remote/wirescope.py#L46) | WireScopeの起動・観測の警告 | `mc_remote.minecraft` |
+| [`WireScopeWarning`](../mc_remote/wirescope.py#L49) | WireScopeの起動・観測の警告 | `mc_remote.minecraft` |
 
 <a id="examples"></a>
 
 ## 短い作例
 
 以下は接続方法と、接続済みのmcで行う操作の例です。localhostは同じPCの対応サーバーを指します。別のPCへ接続する場合はaddressを置き換えてください。
-APIの作例はMinecraftへログインし、pairingと接続を済ませてから実行します。ブロックやエンティティを変更する例では復元・削除も行います。
+APIの作例は参加アプリ（マイクラアプリやUnity Webアプリなど）を開き、pairingと接続を済ませてから実行します。ブロックやエンティティを変更する例では復元・削除も行います。
 
 ### 接続してチャットを送る
 
-必要ならターミナルに表示されたpair commandをMinecraft内で実行します。withを抜けると接続を閉じます。
+必要ならターミナルに表示されたpair commandをアプリ（マイクラアプリやUnity Webアプリなど）のチャットで実行します。withを抜けると接続を閉じます。
 
 ```python
 from mc_remote import Minecraft

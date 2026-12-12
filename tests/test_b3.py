@@ -1056,7 +1056,8 @@ def test_starter_contract():
 
     after = (starter / "with_completion.py").read_text(encoding="utf-8")
     assert "from mc_constants import block, block_state, world_info" in after
-    assert "mc.setBlock(6, world_info.Y_SEA + 5, 5, block.GOLD_BLOCK)" in after
+    assert "ow = world_info.OVERWORLD" in after
+    assert "mc.setBlock(6, ow.Y_SEA + 5, 5, block.GOLD_BLOCK)" in after
     assert 'state=block_state.OAK_LOG(axis="z")' in after
 
 

@@ -19,6 +19,16 @@ import math
 import re
 
 _IDENTIFIER_SUB = re.compile(r"[^0-9A-Za-z_]")
+DIMENSION_CONSTANT_KEYS = (
+    "y_min",
+    "y_max",
+    "y_steve_min",
+    "y_steve_max",
+    "y_ground",
+    "y_sea",
+    "y_lava",
+    "y_cloud",
+)
 
 
 def _to_identifier(name, seen):
@@ -54,11 +64,54 @@ def _named_ids(catalog_ids):
 
 
 def _is_valid_world_scalar(value):
-    if isinstance(value, (bool, str, int)):
+    if value is None or isinstance(value, (bool, str, int)):
         return True
     if isinstance(value, float):
         return math.isfinite(value)
     return False
+
+
+def _coerce_dimension_number(value):
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float) and math.isfinite(value):
+        return value
+    return None
+
+
+def _normalize_dimension_constants(dimension_constants, *, reserved_world_names=()):
+    if not dimension_constants:
+        return [], []
+    valid_dims = [
+        dim_key
+        for dim_key in dimension_constants
+        if isinstance(dim_key, str) and dim_key
+    ]
+    named_dimensions = _named_ids(valid_dims)
+    seen_world = {name: 0 for name in reserved_world_names}
+    world_dimensions = []
+    for _dim_ident, dim_key in named_dimensions:
+        world_ident = _to_identifier(dim_key, seen_world)
+        raw_entry = dimension_constants.get(dim_key)
+        entry_map = raw_entry if isinstance(raw_entry, dict) else {}
+        if not isinstance(raw_entry, dict) and hasattr(raw_entry, "items"):
+            entry_map = dict(raw_entry.items())
+        attrs = [
+            (key.upper(), _coerce_dimension_number(entry_map.get(key)))
+            for key in DIMENSION_CONSTANT_KEYS
+        ]
+        world_dimensions.append((world_ident, attrs))
+    return named_dimensions, world_dimensions
+
+
+def _stub_scalar_annotation(value):
+    if value is None:
+        return "int | None"
+    if isinstance(value, (bool, int, str)):
+        return f"Literal[{value!r}]"
+    return "float"
 
 
 def _normalize_world_info(world_info):
@@ -175,12 +228,18 @@ def _stub_state_builder(named_blocks, catalog):
     return "\n".join(lines)
 
 
-def generate_source(catalog, mc_version, catalog_hash, world_info=None):
+def generate_source(
+    catalog,
+    mc_version,
+    catalog_hash,
+    world_info=None,
+    dimension_constants=None,
+):
     """Build the ``mc_constants.py`` source text for ``catalog`` (a
     :func:`mc_remote.catalog.validate_catalog`-checked ``catalog.get``
-    result). ``world_info`` is an optional ``{NAME: value}`` mapping of
-    extra module-level constants (e.g. ``{"Y_SEA": 63}`` from the connected
-    session's ``hello`` response) folded into a ``world_info`` class."""
+    result). ``world_info`` and ``dimension_constants`` fold ``hello`` world
+    constants and per-dimension height constants into ``dimension`` and
+    ``world_info``."""
     named_blocks = _named_ids(catalog["block"])
     named_entities = _named_ids(catalog["entity"])
     named_particles = _named_ids(catalog["particle"])
@@ -198,6 +257,10 @@ def generate_source(catalog, mc_version, catalog_hash, world_info=None):
     )
 
     world_entries = _normalize_world_info(world_info)
+    named_dimensions, world_dimensions = _normalize_dimension_constants(
+        dimension_constants,
+        reserved_world_names=[key for key, _ in world_entries],
+    )
     parts = [
         header,
         f"MC_VERSION = {mc_version!r}\n",
@@ -209,18 +272,29 @@ def generate_source(catalog, mc_version, catalog_hash, world_info=None):
         + "\n\n\n",
         "class entity:\n" + _class_body(named_entities) + "\n\n\n",
         "class particle:\n" + _class_body(named_particles) + "\n\n\n",
+        "class dimension:\n" + _class_body(named_dimensions) + "\n\n\n",
     ]
-    body = "\n".join(f"    {key} = {value!r}" for key, value in world_entries)
+    world_lines = [f"    {key} = {value!r}" for key, value in world_entries]
+    for dim_ident, attrs in world_dimensions:
+        if world_lines:
+            world_lines.append("")
+        world_lines.append(f"    class {dim_ident}:")
+        world_lines.extend(f"        {attr} = {val!r}" for attr, val in attrs)
+    body = "\n".join(world_lines)
     parts.append("class world_info:\n" + (body or "    pass") + "\n")
     return "".join(parts)
 
 
-def generate_stub(catalog, world_info=None):
+def generate_stub(catalog, world_info=None, dimension_constants=None):
     """Build ``mc_constants.pyi`` with catalog-specific state completion."""
     named_blocks = _named_ids(catalog["block"])
     named_entities = _named_ids(catalog["entity"])
     named_particles = _named_ids(catalog["particle"])
     world_entries = _normalize_world_info(world_info)
+    named_dimensions, world_dimensions = _normalize_dimension_constants(
+        dimension_constants,
+        reserved_world_names=[key for key, _ in world_entries],
+    )
     parts = [
         "# Auto-generated by mc_remote.Minecraft.sync_constants().\n",
         "# Do not edit.\n",
@@ -238,21 +312,44 @@ def generate_stub(catalog, world_info=None):
             _stub_state_builder(named_blocks, catalog) + "\n\n",
             _stub_constants_class("entity", named_entities) + "\n\n",
             _stub_constants_class("particle", named_particles) + "\n\n",
+            _stub_constants_class("dimension", named_dimensions) + "\n\n",
         )
     )
     parts.append("class world_info:\n")
-    if world_entries:
+    if world_entries or world_dimensions:
         for key, value in world_entries:
-            parts.append(f"    {key}: Literal[{value!r}]\n")
+            parts.append(f"    {key}: {_stub_scalar_annotation(value)}\n")
+        for idx, (dim_ident, attrs) in enumerate(world_dimensions):
+            if world_entries or idx > 0:
+                parts.append("\n")
+            parts.append(f"    class {dim_ident}:\n")
+            for attr, val in attrs:
+                parts.append(f"        {attr}: {_stub_scalar_annotation(val)}\n")
     else:
         parts.append("    pass\n")
     return "".join(parts)
 
 
-def generate_projection(catalog, mc_version, catalog_hash, world_info=None):
+def generate_projection(
+    catalog,
+    mc_version,
+    catalog_hash,
+    world_info=None,
+    dimension_constants=None,
+):
     """Return the runtime module and matching catalog-specific typing stub."""
-    source = generate_source(catalog, mc_version, catalog_hash, world_info=world_info)
-    stub = generate_stub(catalog, world_info=world_info)
+    source = generate_source(
+        catalog,
+        mc_version,
+        catalog_hash,
+        world_info=world_info,
+        dimension_constants=dimension_constants,
+    )
+    stub = generate_stub(
+        catalog,
+        world_info=world_info,
+        dimension_constants=dimension_constants,
+    )
     compile(source, "<mc_constants.py>", "exec")
     compile(stub, "<mc_constants.pyi>", "exec")
     return source, stub

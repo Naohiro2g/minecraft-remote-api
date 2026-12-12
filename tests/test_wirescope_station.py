@@ -153,7 +153,7 @@ def test_rolling_history_evicts_old_frames_and_rejects_oversized_frame():
         raise AssertionError("oversized frames must end the observer path")
 
 
-def test_pipeline_retains_only_hello_before_attach_and_coalesces_snapshots():
+def test_pipeline_retains_post_hello_frames_before_attach_and_coalesces_snapshots():
     rendered = []
     history = wirescope_mod._RollingHistory(max_frames=3, max_bytes=10000)
     pipeline = wirescope_mod._ObserverPipeline(
@@ -181,8 +181,10 @@ def test_pipeline_retains_only_hello_before_attach_and_coalesces_snapshots():
         first = wait_for(pipeline.take_snapshot)
         assert [frame["method"] for frame in first[0]["streams"][0]["frames"]] == [
             "hello",
-            "hello",
+            "world.setBlock",
+            "world.setBlock",
         ]
+        assert first[1]["dropped_frames"] == 1
 
         observer.observe_request("build.setDimension", ["the_nether"], 3)
         observer.observe_result(
@@ -196,7 +198,7 @@ def test_pipeline_retains_only_hello_before_attach_and_coalesces_snapshots():
             "build.setDimension",
             "build.setDimension",
         ]
-        assert latest[1]["dropped_frames"] == 1
+        assert latest[1]["dropped_frames"] == 3
         observer.connection_closed()
         wait_for(lambda: pipeline.terminal_reason == "target-ended")
     finally:

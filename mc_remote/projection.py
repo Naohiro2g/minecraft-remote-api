@@ -23,8 +23,8 @@ STUB_NAME = "mc_constants.pyi"
 ARTIFACT_NAMES = (ARTIFACT_NAME, STUB_NAME)
 MANIFEST_NAME = "mc_constants.manifest.json"
 LOCK_NAME = ".mc_constants.lock"
-GENERATOR_VERSION = "3"
-PROJECTION_SCHEMA_VERSION = 2
+GENERATOR_VERSION = "4"
+PROJECTION_SCHEMA_VERSION = 3
 PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
 IGNORE_RULES = (
     "param_mc_remote.py",
@@ -106,22 +106,23 @@ def _canonical_json(value):
     ).encode("utf-8")
 
 
-def projection_key(catalog_hash):
-    return _sha256(
-        _canonical_json(
-            {
-                "catalogHash": catalog_hash,
-                "generatorVersion": GENERATOR_VERSION,
-                "projectionSchemaVersion": PROJECTION_SCHEMA_VERSION,
-            }
-        )
-    )
+def projection_key(catalog_hash, world_fingerprint=None):
+    payload = {
+        "catalogHash": catalog_hash,
+        "generatorVersion": GENERATOR_VERSION,
+        "projectionSchemaVersion": PROJECTION_SCHEMA_VERSION,
+    }
+    if world_fingerprint is not None:
+        payload["worldConstants"] = world_fingerprint
+    return _sha256(_canonical_json(payload))
 
 
-def build_manifest(catalog_hash, artifacts):
+def build_manifest(catalog_hash, artifacts, world_fingerprint=None):
     return {
         "catalogHash": catalog_hash,
-        "projectionKey": projection_key(catalog_hash),
+        "projectionKey": projection_key(
+            catalog_hash, world_fingerprint=world_fingerprint
+        ),
         "generatorVersion": GENERATOR_VERSION,
         "projectionSchemaVersion": PROJECTION_SCHEMA_VERSION,
         "artifacts": {
@@ -229,8 +230,14 @@ def _read_json(path):
         return None
 
 
-def projection_is_current(target_dir, manifest, artifacts):
-    expected = build_manifest(manifest["catalogHash"], artifacts)
+def projection_is_current(
+    target_dir, manifest, artifacts, world_fingerprint=None
+):
+    expected = build_manifest(
+        manifest["catalogHash"],
+        artifacts,
+        world_fingerprint=world_fingerprint,
+    )
     if manifest != expected:
         return False
     for name in ARTIFACT_NAMES:
@@ -325,7 +332,9 @@ def _refresh_import(target_dir):
             sys.modules.pop("mc_constants", None)
 
 
-def publish_projection(source, stub, catalog_hash, target_dir=None):
+def publish_projection(
+    source, stub, catalog_hash, target_dir=None, world_fingerprint=None
+):
     """Atomically publish runtime/stub artifacts then their commit marker.
 
     Returns the absolute path of ``mc_constants.py``.  An unchanged, fully
@@ -351,13 +360,20 @@ def publish_projection(source, stub, catalog_hash, target_dir=None):
         current = _read_json(manifest_path)
         if current and current.get("catalogHash") == catalog_hash:
             try:
-                if projection_is_current(target_dir, current, artifacts):
+                if projection_is_current(
+                    target_dir,
+                    current,
+                    artifacts,
+                    world_fingerprint=world_fingerprint,
+                ):
                     _refresh_import(target_dir)
                     return artifact_path
             except (KeyError, TypeError):
                 pass
 
-        manifest = build_manifest(catalog_hash, artifacts)
+        manifest = build_manifest(
+            catalog_hash, artifacts, world_fingerprint=world_fingerprint
+        )
         manifest_bytes = _canonical_json(manifest) + b"\n"
         suffix = f".{os.getpid()}.{time.time_ns()}"
         staged_artifacts = {

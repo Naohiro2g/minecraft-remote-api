@@ -1,7 +1,9 @@
 import param_mc_remote as param
 
 from mc_remote import Minecraft
-from mc_remote.mc_constants import block, world_info
+from mc_remote.mc_constants import block, dimension, world_info
+
+ow = world_info.OVERWORLD
 
 
 def run_hello(mc: Minecraft, ground: int) -> None:
@@ -13,6 +15,6 @@ def run_hello(mc: Minecraft, ground: int) -> None:
 if __name__ == "__main__":
     origin = param.BUILD_ORIGIN
     with Minecraft.create(address=param.ADRS_MCR, port=param.PORT_MCR) as mc:
-        mc.setDimension("overworld")
+        mc.setDimension(dimension.OVERWORLD)
         mc.setBuildOrigin(origin.x, origin.y, origin.z)
-        run_hello(mc, world_info.Y_SEA)
+        run_hello(mc, ow.Y_SEA)

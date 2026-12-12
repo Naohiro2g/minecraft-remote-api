@@ -1,3 +1,4 @@
+import copy
 import os
 import math
 import time
@@ -16,6 +17,7 @@ from .connection import (
     RequestFailedError,
 )
 from .auth import (
+    _DEFAULT as _AUTH_DEFAULT,
     PairingRequiredError,
     PairingExpiredError,
     pair as run_pairing,
@@ -23,6 +25,7 @@ from .auth import (
     load_token,
     save_token,
     clear_token,
+    forget_token,
 )
 from . import catalog as _catalog
 from . import _constants_codegen
@@ -267,6 +270,7 @@ class Minecraft(RecoveryMixin):
         self.mc_version = None
         self.supported_mc_versions = []
         self.world_constants = {}
+        self.dimension_constants = None
         self.y_sea = None
         self.catalog_hash = None
         self.session = None
@@ -359,12 +363,18 @@ class Minecraft(RecoveryMixin):
             {"dimension": dimension, "origin": resp.get("origin")},
             "hello build context",
         )
-        self._last_hello = __import__("copy").deepcopy(resp)
+        self._last_hello = copy.deepcopy(resp)
         self.protocol = resp.get("protocol")
         self.mc_version = resp.get("mc_version")
         self.supported_mc_versions = resp.get("supported_mc_versions", [])
         # No top-level fallback -> an un-flipped server surfaces {} / None.
         self.world_constants = resp.get("world_constants") or {}
+        raw_dim_constants = resp.get("dimension_constants")
+        self.dimension_constants = (
+            copy.deepcopy(raw_dim_constants)
+            if isinstance(raw_dim_constants, Mapping)
+            else None
+        )
         self.y_sea = self.world_constants.get("y_sea")
         self.catalog_hash = resp.get("catalogHash")
         self.session = resp.get("session")
@@ -1158,21 +1168,60 @@ class Minecraft(RecoveryMixin):
                 ) from exc
         self._catalog_cache_hash = self.catalog_hash
         try:
+            raw_world = self.world_constants or {}
+            y_sea = _constants_codegen._coerce_dimension_number(raw_world.get("y_sea"))
             world_info = {
                 key.upper(): value
-                for key, value in (self.world_constants or {}).items()
+                for key, value in raw_world.items()
                 if value is not None
-            } or None
+            }
+            world_info["Y_SEA"] = y_sea
+
+            if isinstance(self.dimension_constants, Mapping) and any(
+                isinstance(k, str) and k for k in self.dimension_constants
+            ):
+                dim_constants = {
+                    dim_key: {
+                        ck: _constants_codegen._coerce_dimension_number(
+                            dim_val.get(ck) if isinstance(dim_val, Mapping) else None
+                        )
+                        for ck in _constants_codegen.DIMENSION_CONSTANT_KEYS
+                    }
+                    for dim_key, dim_val in sorted(self.dimension_constants.items())
+                    if isinstance(dim_key, str) and dim_key
+                }
+            elif isinstance(self._dimension, str) and self._dimension:
+                dim_constants = {
+                    self._dimension: {
+                        ck: (y_sea if ck == "y_sea" else None)
+                        for ck in _constants_codegen.DIMENSION_CONSTANT_KEYS
+                    }
+                }
+            else:
+                dim_constants = {}
+
             source, stub = _constants_codegen.generate_projection(
-                data, self.mc_version, self.catalog_hash, world_info=world_info
+                data,
+                self.mc_version,
+                self.catalog_hash,
+                world_info=world_info,
+                dimension_constants=dim_constants,
             )
         except Exception as exc:
             raise _projection.CatalogProjectionError(
                 "generate", "could not generate mc_constants projection", cause=exc
             ) from exc
+        world_fingerprint = {
+            "y_sea": y_sea,
+            "dimension_constants": dim_constants,
+        }
         try:
             return _projection.publish_projection(
-                source, stub, self.catalog_hash, target_dir=target_dir
+                source,
+                stub,
+                self.catalog_hash,
+                target_dir=target_dir,
+                world_fingerprint=world_fingerprint,
             )
         except _projection.CatalogProjectionError:
             raise
@@ -1194,17 +1243,24 @@ class Minecraft(RecoveryMixin):
         return True
 
     def _close_wirescope_runtime(self):
-        if self._wirescope_runtime is None:
+        runtime = self._wirescope_runtime
+        if runtime is None:
             return
+        self._wirescope_runtime = None
         try:
-            self._wirescope_runtime.close()
+            if (
+                getattr(runtime, "_mc_ref", None) is not None
+                and hasattr(runtime, "on_client_close")
+            ):
+                runtime.on_client_close()
+            else:
+                runtime.close()
         except Exception:
             warnings.warn(
                 "WireScope cleanup failed; Minecraft is already closed",
                 _wirescope.WireScopeWarning,
                 stacklevel=2,
             )
-        self._wirescope_runtime = None
 
     def __enter__(self) -> "Minecraft":
         if self._closed:
@@ -1238,7 +1294,13 @@ class Minecraft(RecoveryMixin):
                 clear_token(server_key)
             raise
 
-    def authenticate(self, server_key, token_type="session", pair=True):
+    def _pairing_origin_hint(self):
+        if self._hello_build is not None:
+            ox, oy, oz = self._hello_build["origin"]
+            return f"({ox}, {oy}, {oz})"
+        return "(200, 0, 200) [default]"
+
+    def authenticate(self, server_key, token_type="session", pair=True, target=None):
         """Try a saved token, then token-less hello before pairing if required.
 
         Pairing is attempted at most once. Errors after that attempt propagate;
@@ -1262,9 +1324,33 @@ class Minecraft(RecoveryMixin):
                     raise PairingRequiredError(exc.reason) from exc
                 paired = True
                 self.conn.reconnect()
-                token = run_pairing(self.conn, token_type=token_type)
+                token = run_pairing(
+                    self.conn,
+                    token_type=token_type,
+                    target=target,
+                    origin_hint=self._pairing_origin_hint(),
+                )
                 save_token(server_key, token)
                 self.conn.reconnect()
+
+    @staticmethod
+    def forget(
+        address: str | None = None,
+        port: int | None = None,
+        *,
+        token_key: str | None = None,
+    ) -> bool:
+        """Delete only the local saved token for a server without connecting.
+
+        Does not revoke tokens on the server. The next :meth:`create` call
+        for that target will pair again when required. Returns ``True`` if a
+        saved token existed and was removed, ``False`` otherwise."""
+        _server_key, removed = forget_token(
+            _AUTH_DEFAULT if address is None else address,
+            _AUTH_DEFAULT if port is None else port,
+            token_key=token_key,
+        )
+        return removed
 
     @staticmethod
     def create(
@@ -1388,7 +1474,31 @@ class Minecraft(RecoveryMixin):
             if handshake:
                 server_key = token_key or sandbox or f"{address}:{port}"
                 mc._server_key = server_key
-                mc.authenticate(server_key, token_type=token_type, pair=pair)
+                resp = mc.authenticate(
+                    server_key,
+                    token_type=token_type,
+                    pair=pair,
+                    target=f"{address}:{port}",
+                )
+                origin = mc._origin
+                origin_note = (
+                    " [default]"
+                    if build is None and (origin.x, origin.y, origin.z) == (200, 0, 200)
+                    else ""
+                )
+                player_name = (
+                    resp.get("player_name") if isinstance(resp, dict) else None
+                )
+                player_part = (
+                    f", player={player_name}"
+                    if isinstance(player_name, str) and player_name
+                    else ""
+                )
+                print(
+                    f"Connected to {address}:{port} "
+                    f"(dimension={mc._dimension}, origin=({origin.x}, {origin.y}, {origin.z})"
+                    f"{origin_note}{player_part})"
+                )
                 if sync_catalog:
                     try:
                         mc.sync_constants()
@@ -1399,6 +1509,8 @@ class Minecraft(RecoveryMixin):
                             stacklevel=2,
                         )
             mc._reconnect_active = bool(handshake)
+            if runtime is not None and hasattr(runtime, "bind_client"):
+                runtime.bind_client(mc)
             return mc
         except Exception:
             if mc is not None:

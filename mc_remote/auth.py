@@ -39,9 +39,9 @@ class PairingRequiredError(McRemoteError):
         self.reason = reason
         suffix = f" (server reason: {reason})" if reason else ""
         super().__init__(
-            "Minecraft pairing is required but pair=False disables it"
+            "Pairing is required, but pair=False disables it"
             f"{suffix}. Retry with pair=True in an interactive session, "
-            "or provide a credential before running this non-interactively."
+            "or provide a credential before running non-interactively."
         )
 
 
@@ -125,7 +125,7 @@ def save_token(server_key, token):
 
 
 def clear_token(server_key):
-    """Remove the stored token for ``server_key`` (no-op if absent)."""
+    """Remove the stored token for ``server_key``; return True if removed."""
     data = _read_all()
     if server_key in data:
         del data[server_key]
@@ -140,6 +140,51 @@ def clear_token(server_key):
                 os.unlink(_token_file())
             except OSError:
                 pass
+        return True
+    return False
+
+
+_DEFAULT = object()
+
+
+def _env_first(*names):
+    for name in names:
+        if name in os.environ:
+            return os.environ[name]
+    return None
+
+
+def resolve_token_key(address=_DEFAULT, port=_DEFAULT, *, token_key=None):
+    """Resolve the local token store key without opening any connection."""
+    if token_key:
+        return token_key
+    host = None if address is _DEFAULT else address
+    port_arg = None if port is _DEFAULT else port
+    if isinstance(host, str) and ":" in host and port_arg is None:
+        raw_host, raw_port = host.rsplit(":", 1)
+        if raw_host and raw_port.isascii() and raw_port.isdecimal():
+            host = raw_host
+            port_arg = int(raw_port)
+    if host is None:
+        env_host = _env_first("MCREMOTE_API_HOST", "JRP_API_HOST")
+        host = env_host if env_host is not None else "localhost"
+    if port_arg is None:
+        env_port = _env_first("MCREMOTE_API_PORT", "JRP_API_PORT")
+        resolved_port = 25575
+        if env_port is not None:
+            try:
+                resolved_port = int(env_port)
+            except ValueError:
+                resolved_port = 25575
+    else:
+        resolved_port = int(port_arg)
+    return f"{host}:{resolved_port}"
+
+
+def forget_token(address=_DEFAULT, port=_DEFAULT, *, token_key=None):
+    """Delete only the local saved token for the target without connecting."""
+    server_key = resolve_token_key(address, port, token_key=token_key)
+    return server_key, clear_token(server_key)
 
 
 # --- pairing -------------------------------------------------------------
@@ -171,12 +216,21 @@ def _display_pair_code(pair_code):
     return pair_code
 
 
-def pair(conn, *, token_type="session", client=None, interval=1.5, stream=None):
+def pair(
+    conn,
+    *,
+    token_type="session",
+    client=None,
+    interval=1.5,
+    stream=None,
+    target=None,
+    origin_hint=None,
+):
     """Run the pairing flow and return a fresh token (§6.5).
 
     ``auth.pairBegin`` yields a 6-digit ``pair_code`` which is printed with
     instructions to ``stream`` (stdout by default); the player runs the shown
-    ``/mcremote pair NNN-NNN`` command in Minecraft. We then poll
+    ``/mcremote pair NNN-NNN`` command in chat. We then poll
     ``auth.pairPoll`` at
     ``interval`` seconds until ``result.status == "ok"`` (``"pending"`` is not
     an error). ``pair_expired`` / ``pair_not_found`` surface as
@@ -188,6 +242,11 @@ def pair(conn, *, token_type="session", client=None, interval=1.5, stream=None):
     (§6.2)."""
     if stream is None:
         stream = sys.stdout
+    if target is None:
+        addr = getattr(conn, "address", None)
+        prt = getattr(conn, "port", None)
+        if addr is not None and prt is not None:
+            target = f"{addr}:{prt}"
     begin = conn.rpc(
         "auth.pairBegin",
         {"token_type": token_type, "client": client or _default_client()},
@@ -197,9 +256,15 @@ def pair(conn, *, token_type="session", client=None, interval=1.5, stream=None):
     display_code = _display_pair_code(pair_code)
     expires_in = begin.get("expires_in")
 
+    details = []
+    if target:
+        details.append(f"server: {target}")
+    if origin_hint:
+        details.append(f"origin: {origin_hint}")
+    header_suffix = f" ({', '.join(details)})" if details else ""
     stream.write(
-        "\nMinecraft pairing required.\n"
-        f"  Run this in Minecraft:  /mcremote pair {display_code}\n"
+        f"\nPairing required{header_suffix}.\n"
+        f"  Run in chat:  /mcremote pair {display_code}\n"
     )
     if expires_in:
         stream.write(f"  (code expires in {expires_in}s)\n")

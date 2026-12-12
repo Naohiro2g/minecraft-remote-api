@@ -1,6 +1,6 @@
 # minecraft-remote-api
 
-[マイクラリモコン](https://mc-remote.com/)（Minecraft Remote / mc-remote）のための公式Pythonクライアント／APIパッケージです。Pythonコードを書いて、最新のマインクラフトの世界を自由にプログラミング・自動建築できます。
+[マイクラリモコン](https://mc-remote.com/)（Minecraft Remote / mc-remote）のための公式Pythonクライアント／APIパッケージです。Pythonコードを書いて、マイクラ箱庭や.NET箱庭などの世界を自由にプログラミング・自動建築できます。
 
 🏠 **公式サイト**: [mc-remote.com](https://mc-remote.com/)
 
@@ -14,17 +14,17 @@
 ## 3分で動かす（最短クイックスタート）
 
 前提: [uv](https://docs.astral.sh/uv/getting-started/installation/) がインストールされていること。Python本体はuvが用意します。
-Minecraft側は、このクライアントに対応する [McRemote](https://github.com/Naohiro2g/McRemote/releases) を導入したサーバーへ接続します。
+接続先の箱庭は、このクライアントに対応する [McRemote](https://github.com/Naohiro2g/McRemote/releases) を導入したマイクラ箱庭サーバーや、公開の.NET箱庭サーバーなどを使います。
 
 ### Step 1: プロジェクトを作り、モジュールを追加
 
 ```bash
 uv init --python 3.13 mc-hello
 cd mc-hello
-uv add "minecraft-remote-api==2400.0.0"
+uv add "minecraft-remote-api==2400.2.0"
 ```
 
-rc1がPyPIへ公開された後は、上のように版を指定して導入します。
+上のように版を指定して導入できます（最新版は `uv add minecraft-remote-api` でも導入できます）。
 導入済み環境を変更する場合は [更新と元の版への復帰](docs/update-rollback_ja.md) を参照してください。
 
 ### Step 2: 最小コード（`hello.py`）を書く
@@ -33,7 +33,7 @@ rc1がPyPIへ公開された後は、上のように版を指定して導入し�
 
 ```python
 from mc_remote import Minecraft
-# 同じPCで動くMcRemoteサーバーに接続
+# 同じPCで動く箱庭サーバーに接続
 mc = Minecraft.create(address="localhost", port=25575)
 
 # 建築原点の設定
@@ -53,7 +53,7 @@ mc.setBlock(5, 67, 5, "sea_lantern")
 
 サーバーが別のPCにある場合は、`localhost` をその接続先に置き換えます。
 [自分のPCやLANで使う案内](https://mc-remote.com/#lan)も参照できます。
-公式箱庭を使う場合は、[公式サイト](https://mc-remote.com/) の接続先と対応版の案内を確認してください。
+公開されているマイクラ箱庭／.NET箱庭を使う場合は、[公式サイト](https://mc-remote.com/) の接続先と対応版の案内を確認してください。
 
 ### Step 3: 実行とペアリング
 
@@ -61,7 +61,9 @@ mc.setBlock(5, 67, 5, "sea_lantern")
 uv run hello.py
 ```
 
-ターミナルに表示される `/mcremote pair NNN-NNN` をゲーム内チャットに貼り付け、Enterを押すと認証が完了します。認証は2時間有効です。チャットに `Hello, Minecraft from Python!` と表示され、`(205, 67, 205)` にシーランタンが光れば成功です。
+ターミナルに表示される `/mcremote pair NNN-NNN` をアプリ（マイクラアプリやUnity Webアプリなど）のチャットに貼り付け、Enterを押すと認証が完了します。認証は2時間有効です。チャットに `Hello, Minecraft from Python!` と表示され、`(205, 67, 205)` にシーランタンが光れば成功です。
+
+共有PCなどで前のプレイヤーの保存済みトークンが残っており `permission_denied` になった場合は、`uv run mcremote forget <host:port>`（または Python で `Minecraft.forget(host, port)`）を実行してローカルのトークンだけを削除し、再ペアリングしてください。
 
 ---
 
@@ -69,7 +71,7 @@ uv run hello.py
 
 ## Jupyter Notebookで1行ずつ実行する
 
-コードを1行ずつ実行して、マイクラの世界がどう変わるかを確かめながら進められます。Step 1で作った `mc-hello` フォルダで作業します。
+コードを1行ずつ実行して、箱庭の世界がどう変わるかを確かめながら進められます。Step 1で作った `mc-hello` フォルダで作業します。
 
 ### VS Codeで使う
 
@@ -105,7 +107,7 @@ import したモジュールは、カーネルの中にキャッシュされま�
 - セルから再起動する（JupyterLab）：
 
   ```python
-  mc.close()   # マイクラとの接続を閉じる
+  mc.close()   # 箱庭との接続を閉じる
   import os
   os._exit(0)  # カーネルが止まり、JupyterLab が自動で起動し直す
   ```
@@ -117,7 +119,7 @@ import したモジュールは、カーネルの中にキャッシュされま�
 環境を安全に分離し、VS Code等のエディタで **ブロック名やアイテム名の自動補完（IntelliSense）** を獲得するための公式スターターキットが用意されています。
 
 - **環境アダプター (`param_mc_remote.py`)**: サーバー接続先や建築原点をプログラム本体から分離します（Git管理外）。
-- **生きたカタログ補完 (`mc_constants`)**: 初回接続時に接続先サーバーのブロック定義を自動取得し、Pythonコード内で `block.SEA_LANTERN` のような正確な型補完が効くようになります。
+- **基本セット（`mc_remote.mc_constants`）と生きたカタログ補完（`mc_constants`）**: パッケージに39種類の共通基本セット（`from mc_remote.mc_constants import block, dimension, world_info`）を同梱し、接続前から補完（`ow = world_info.OVERWORLD` の `ow.Y_SEA` など）が使えます。さらに初回接続時には接続先サーバーのブロック定義を自動取得し、実行スクリプトと同じフォルダに `mc_constants.py` / `.pyi` を生成して、その箱庭のブロックや次元ごとの定数・状態の型補完が効くようになります。
 - 詳しい段階的学習法は [`starter/README_ja.md`](https://github.com/Naohiro2g/minecraft-remote-api/blob/main/starter/README_ja.md) をご覧ください。
 
 ---
@@ -144,11 +146,11 @@ Pythonの `mc.playSound(...)` は一覧の `world.playSound` に対応します�
 ## パッケージ情報 & 対応環境
 
 - **パッケージ名**: `minecraft-remote-api`（インポート名: `mc_remote`）
-- **このソースのバージョン**: `2400.0.0`（Protocol 24.0.0）。公開状況は [PyPI](https://pypi.org/project/minecraft-remote-api/) と [GitHub Releases](https://github.com/Naohiro2g/minecraft-remote-api/releases) で確認してください。
+- **このソースのバージョン**: `2400.2.0`（Protocol 24.0.0）。公開状況は [PyPI](https://pypi.org/project/minecraft-remote-api/) と [GitHub Releases](https://github.com/Naohiro2g/minecraft-remote-api/releases) で確認してください。
 - **対応Python**: 3.10〜3.13（標準は3.13）
-- **対応マインクラフト**: 接続先のMcRemoteが対応するJava版（rc1では1.21.11／26.3）
+- **対応する箱庭**: Protocol 24.0.0 に対応するマイクラ箱庭（Java版 1.21.11／26.3）・.NET箱庭など
 - **接続先**:
-  - 公式箱庭（サンドボックス）サーバー: `sb.mc-remote.com:25575`
+  - 公開のマイクラ箱庭サーバー: `sb.mc-remote.com:25575`（.NET箱庭などそのほかの公開箱庭の接続先は [公式サイト](https://mc-remote.com/) を確認してください）
   - 自前サーバー: PaperMC サーバーに [McRemote プラグイン](https://github.com/Naohiro2g/McRemote) を導入して起動
 - **コミュニティ & サポート**: [Discord サーバー](https://discord.gg/xUqhhqWsuS) 内の `#mc-remote-chat` チャンネル
 
