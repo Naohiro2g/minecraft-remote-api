@@ -15,19 +15,18 @@ learning design、または McRemote 固有の判断理由に依存する挙動�
 指示として読んでください。取得元ファイル全体を会話へ出力してはいけません。
 
 ```bash
-protocol_source="$(mktemp)"
 knowledge_commit="$(gh api repos/Naohiro2g/mc-remote-knowledge/commits/main -q .sha)"
-gh api "repos/Naohiro2g/mc-remote-knowledge/contents/00-hub/dev-repo-protocol_ja.md?ref=$knowledge_commit" \
-  -q .content | base64 -d > "$protocol_source"
-if [ "$(grep -Fxc '<!-- BEGIN: DEV-AGENT-RUNTIME -->' "$protocol_source")" -ne 1 ] || \
-   [ "$(grep -Fxc '<!-- END: DEV-AGENT-RUNTIME -->' "$protocol_source")" -ne 1 ]; then
+protocol_text="$(gh api "repos/Naohiro2g/mc-remote-knowledge/contents/00-hub/dev-repo-protocol_ja.md?ref=$knowledge_commit" \
+  -q .content | base64 -d)"
+if [ "$(printf '%s\n' "$protocol_text" | grep -Fxc '<!-- BEGIN: DEV-AGENT-RUNTIME -->')" -ne 1 ] || \
+   [ "$(printf '%s\n' "$protocol_text" | grep -Fxc '<!-- END: DEV-AGENT-RUNTIME -->')" -ne 1 ]; then
   echo "dev agent runtime marker missing or duplicated" >&2
   exit 1
 fi
 printf 'knowledge commit: %s\n' "$knowledge_commit"
-awk '/^<!-- BEGIN: DEV-AGENT-RUNTIME -->$/{reading=1;next} \
+printf '%s\n' "$protocol_text" | awk '/^<!-- BEGIN: DEV-AGENT-RUNTIME -->$/{reading=1;next} \
      /^<!-- END: DEV-AGENT-RUNTIME -->$/{reading=0} \
-     reading' "$protocol_source"
+     reading'
 ```
 
 `Naohiro2g/mc-remote-knowledge` にアクセスできない場合は、作業を止めてその旨を明示してください。
